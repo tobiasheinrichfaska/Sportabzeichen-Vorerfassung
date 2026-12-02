@@ -68,6 +68,18 @@ export function useFinishVideo(): FinishVideoControl {
     if (shownChanged(before, next)) setVideo(next);
   }, []);
 
+  /** The camera is off (refused, taken away): tracks stopped, switch off, the reason shown. */
+  const giveUp = useCallback(
+    (message: string) => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setStream(null);
+      update(stopRecording(current.current));
+      setError(message);
+    },
+    [update],
+  );
+
   // the frame loop while the camera runs: an element of its own, so no page has to show it
   useEffect(() => {
     if (!stream) return;
@@ -115,14 +127,15 @@ export function useFinishVideo(): FinishVideoControl {
     element
       .play()
       .then(next)
-      .catch((reason: unknown) => setError(cameraError(reason)));
+      // no pictures will come: switch off instead of holding a camera that records nothing
+      .catch((reason: unknown) => giveUp(cameraError(reason)));
     return () => {
       stopped = true;
       if (byFrame) element.cancelVideoFrameCallback(handle);
       else cancelAnimationFrame(handle);
       element.srcObject = null;
     };
-  }, [stream, update]);
+  }, [stream, update, giveUp]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -150,11 +163,20 @@ export function useFinishVideo(): FinishVideoControl {
       })
       .then((camera) => {
         streamRef.current = camera;
+        // taken away by a call or another app: the switch must not stay „an“
+        camera.getTracks().forEach((track) => {
+          track.onended = () => {
+            if (streamRef.current === camera)
+              giveUp(
+                'Die Kamera wurde beendet (z. B. durch einen Anruf oder eine andere App) – Zielvideo ist aus.',
+              );
+          };
+        });
         setStream(camera);
       })
       .catch((reason: unknown) => setError(cameraError(reason)))
       .finally(() => setStarting(false));
-  }, []);
+  }, [giveUp]);
 
   // leaving the app: the camera goes off
   useEffect(() => () => streamRef.current?.getTracks().forEach((track) => track.stop()), []);
