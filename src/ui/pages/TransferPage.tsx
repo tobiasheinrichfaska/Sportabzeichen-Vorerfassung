@@ -9,7 +9,8 @@ import { exerciseById, exerciseName } from '../../logic/catalog';
 import { catalogForYear } from '../../logic/catalogPackage';
 import { parseWorkbook } from '../../logic/fileFormat';
 import { suggestedFileName } from '../../logic/fileName';
-import { applyMerge, planMerge, type MergeDecisions } from '../../logic/merge';
+import type { MergeDecisions, MergeIntoResult } from '../../logic/merge';
+import { latestOnly } from '../../logic/latestOnly';
 import { packText, packWorkbook, readTransferText, type Packed } from '../../logic/transfer';
 import {
   CODE_SIZES,
@@ -24,7 +25,6 @@ import {
   type SendChoice,
 } from '../../logic/transferView';
 import type { Catalog, Workbook } from '../../logic/types';
-import type { WorkbookAction } from '../../logic/workbook';
 import { QrLoop } from '../QrLoop';
 import { QrScan } from '../QrScan';
 import { TransferPreview } from './TransferPreview';
@@ -39,12 +39,13 @@ type Receive = 'none' | 'scan' | 'paste';
 export function TransferPage({
   workbook,
   catalogs,
-  dispatch,
+  onMerge,
   onSaveFile,
 }: {
   workbook: Workbook;
   catalogs: readonly Catalog[];
-  dispatch: (action: WorkbookAction) => void;
+  /** Merges into the NEWEST workbook of the app (not the rendered one) and stores the result. */
+  onMerge: (incoming: Workbook, decisions: MergeDecisions) => MergeIntoResult;
   /** The whole workbook as a file — the way of the page „Datei“. */
   onSaveFile: () => void;
 }) {
@@ -63,6 +64,8 @@ export function TransferPage({
   const [result, setResult] = useState<string[] | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
+  /** Counts changes of the send choice/size: an answer packed for an older one is dropped. */
+  const sendRun = useRef(latestOnly());
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -74,6 +77,7 @@ export function TransferPage({
   const today = () => new Date().toISOString().slice(0, 10);
 
   function choose(next: SendChoice) {
+    sendRun.current.invalidate();
     setChoice(next);
     setLoop(null);
     setFallbackText(null);
@@ -85,6 +89,7 @@ export function TransferPage({
     setSendError('');
     setFallbackText(null);
     if (!plan.ok) return setSendError(plan.message);
+    const run = sendRun.current.begin();
     try {
       const packed = await packWorkbook(workbook, {
         session: newSessionId(),
@@ -92,9 +97,10 @@ export function TransferPage({
         chunkChars: CODE_SIZES[size].chars,
         ...(plan.groupIds ? { groupIds: plan.groupIds } : {}),
       });
-      if (alive.current) setLoop(packed);
+      if (alive.current && sendRun.current.isCurrent(run)) setLoop(packed);
     } catch (error) {
-      setSendError(`Die QR-Codes ließen sich nicht erzeugen: ${String(error)}`);
+      if (alive.current && sendRun.current.isCurrent(run))
+        setSendError(`Die QR-Codes ließen sich nicht erzeugen: ${String(error)}`);
     }
   }
 
@@ -198,11 +204,9 @@ export function TransferPage({
 
   function apply() {
     if (!incoming) return;
-    const planNow = planMerge(workbook, incoming.workbook);
-    const merged = applyMerge(workbook, planNow, decisions);
+    const merged = onMerge(incoming.workbook, decisions);
     if (!merged.ok) return setApplyErrors(merged.errors);
-    dispatch({ type: 'merge', plan: planNow, decisions });
-    setResult(mergeResultLines(workbook, merged.workbook));
+    setResult(mergeResultLines(merged.before, merged.workbook));
     setIncoming(null);
     setApplyErrors([]);
   }
@@ -302,6 +306,7 @@ export function TransferPage({
               className="chip"
               aria-pressed={size === key}
               onClick={() => {
+                sendRun.current.invalidate();
                 setSize(key);
                 setLoop(null);
               }}

@@ -334,9 +334,16 @@ describe('merge — removals', () => {
   });
 
   it('does not bring back, unasked, what was removed here', () => {
-    const here = removedOn(base(), { type: 'removeMeasurement', measurementId: 'm1', at: 't' });
+    const here = removedOn(base(), {
+      type: 'removeMeasurement',
+      measurementId: 'm1',
+      at: '2026-12-01T09:30:00Z',
+    });
     const plan = planMerge(here, base());
-    expect(plan.wiederherstellungen).toMatchObject([{ schluessel: 'measurement:m1' }]);
+    // the question carries the time of the removal HERE (it was always empty)
+    expect(plan.wiederherstellungen).toMatchObject([
+      { schluessel: 'measurement:m1', at: '2026-12-01T09:30:00Z' },
+    ]);
     expect(merged(here, base()).measurements).toEqual([]);
     const back = merged(here, base(), { wiederherstellen: { 'measurement:m1': true } });
     expect(back.measurements.map((m) => m.id)).toEqual(['m1']);

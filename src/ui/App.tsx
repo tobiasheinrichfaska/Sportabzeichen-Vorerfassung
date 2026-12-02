@@ -15,6 +15,7 @@ import { suggestedFileName } from '../logic/fileName';
 import { BAUM, START_BEREICH, type SeitenId } from '../logic/navigation/baum';
 import { STOPWATCH_RESET, type StopwatchState } from '../logic/stopwatch';
 import type { Catalog, Workbook } from '../logic/types';
+import { mergeInto } from '../logic/merge';
 import { emptyWorkbook, workbookReducer, type WorkbookAction } from '../logic/workbook';
 import { clearDraft, readDraft, writeDraft } from '../io/browserDraft';
 import { FILE_SUFFIX, readTextFile, saveText } from '../io/fileTransfer';
@@ -308,7 +309,11 @@ export function App() {
       <TransferPage
         workbook={workbook}
         catalogs={catalogs}
-        dispatch={dispatch}
+        onMerge={(incoming, decisions) => {
+          const merged = mergeInto(latest.current, incoming, decisions);
+          if (merged.ok) commit(merged.workbook);
+          return merged;
+        }}
         onSaveFile={() => void save()}
       />
     ),

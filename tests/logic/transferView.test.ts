@@ -14,6 +14,7 @@ import {
   openQuestions,
   packedSummary,
   proposalText,
+  removalConsequence,
   removalTime,
   removeChosen,
   sendAll,
@@ -146,6 +147,37 @@ describe('preview texts', () => {
     expect(proposalText(base(), must(proposal), (id) => `Übung ${id}`)).toBe(
       `Messwert Übung sprint von Mia (${must(base().athletes[0]).birthYear})`,
     );
+  });
+});
+
+describe('removal question names what goes with a child', () => {
+  it('counts the local values and plans of the child that would be deleted', () => {
+    const local = base();
+    const child = must(local.athletes[0]);
+    const values = local.measurements.filter((m) => m.athleteId === child.id).length;
+    const vorschlag = {
+      schluessel: `athlete:${child.id}`,
+      kind: 'athlete' as const,
+      id: child.id,
+      bezeichnung: child.firstName,
+      at: '',
+    };
+    const text = removalConsequence(
+      {
+        ...local,
+        plans: [{ athleteId: child.id, exerciseId: 'sprint' }],
+      },
+      vorschlag,
+    );
+    expect(text).toContain(`${values} Messwert`);
+    expect(text).toContain('1 Plan');
+    expect(text).toMatch(/gehen .* mit verloren/);
+    const empty = removalConsequence(
+      { ...local, measurements: [], plans: [], manualAssessments: [] },
+      vorschlag,
+    );
+    expect(empty).toMatch(/keine Messwerte oder Pläne/);
+    expect(removalConsequence(local, { ...vorschlag, kind: 'group' })).toMatch(/Kinder bleiben/);
   });
 });
 
