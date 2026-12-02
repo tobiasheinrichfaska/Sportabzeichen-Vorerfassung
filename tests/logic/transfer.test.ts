@@ -63,11 +63,14 @@ describe('wire form', () => {
     expect(JSON.stringify(wire).length).toBeLessThan(JSON.stringify(book).length / 2);
   });
 
-  it('carries an unknown top-level field untouched (later `removed`)', () => {
-    const book = { ...sampleWorkbook(), removed: [{ id: 'p1', at: 5 }] } as unknown as Workbook;
+  it('carries the removal marks (`removed`) untouched', () => {
+    const book = {
+      ...sampleWorkbook(),
+      removed: [{ kind: 'athlete', id: 'p1', at: '2026-12-02T10:00:00Z' }],
+    } as unknown as Workbook;
     const parsed = parseWorkbook(JSON.stringify(ok(fromWire(toWire(book))).workbook), CATALOGS);
     expect((ok(parsed).workbook as unknown as Record<string, unknown>).removed).toEqual([
-      { id: 'p1', at: 5 },
+      { kind: 'athlete', id: 'p1', at: '2026-12-02T10:00:00Z' },
     ]);
   });
 
