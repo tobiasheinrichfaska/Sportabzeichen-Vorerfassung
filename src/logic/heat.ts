@@ -19,6 +19,11 @@ export function heatTool(exercise: Pick<Exercise, 'id' | 'measure'>): HeatTool {
   return 'none';
 }
 
+export interface SavedResult {
+  text: string;
+  measurementId: string;
+}
+
 export interface Heat {
   exerciseId: string;
   /** The people of this run, in the order they were chosen. */
@@ -34,8 +39,11 @@ export interface Heat {
   counts: Readonly<Record<string, number>>;
   /** Metronome: the repetitions at the person's „Ende“, as corrected. */
   ended: Readonly<Record<string, number>>;
-  /** Results already saved as measurements (`HeatResult.key`). */
-  saved: readonly string[];
+  /**
+   * Results already saved as measurements (`HeatResult.key`), with the value saved and the
+   * measurement made — a result counts as saved only while its value is still that one.
+   */
+  saved: Readonly<Record<string, SavedResult>>;
 }
 
 export function newHeat(exerciseId: string, athleteIds: readonly string[] = []): Heat {
@@ -46,7 +54,7 @@ export function newHeat(exerciseId: string, athleteIds: readonly string[] = []):
     assigned: {},
     counts: {},
     ended: {},
-    saved: [],
+    saved: {},
   };
 }
 
@@ -62,7 +70,9 @@ export type HeatAction =
   /** Metronome: the person stops at this many whole repetitions. */
   | { type: 'end'; athleteId: string; repetitions: number }
   | { type: 'correct'; athleteId: string; delta: 1 | -1 }
-  | { type: 'saved'; key: string }
+  | { type: 'saved'; key: string; text: string; measurementId: string }
+  /** The stopwatch was reset (anywhere): its finishes are gone, so are their assignments and saves. */
+  | { type: 'clockReset' }
   /** Same exercise and people, results gone (with a stopwatch reset). */
   | { type: 'again' };
 
@@ -129,9 +139,23 @@ export function heatReducer(heat: Heat, action: HeatAction): Heat {
       };
     }
     case 'saved':
-      return heat.saved.includes(action.key)
-        ? heat
-        : { ...heat, saved: [...heat.saved, action.key] };
+      return {
+        ...heat,
+        saved: {
+          ...heat.saved,
+          [action.key]: { text: action.text, measurementId: action.measurementId },
+        },
+      };
+    case 'clockReset': {
+      const isClock = (key: string) => key === 'stop' || /^f\d+$/.test(key);
+      const clockKeys = Object.keys(heat.saved).filter(isClock);
+      if (clockKeys.length === 0 && Object.keys(heat.assigned).length === 0) return heat;
+      return {
+        ...heat,
+        assigned: {},
+        saved: Object.fromEntries(Object.entries(heat.saved).filter(([key]) => !isClock(key))),
+      };
+    }
     case 'again':
       return { ...newHeat(heat.exerciseId, heat.athleteIds), finishMode: heat.finishMode };
   }
@@ -145,7 +169,10 @@ export interface HeatResult {
   text: string;
   /** The stopwatch finish it comes from (for the Zielbilder). */
   finishIndex?: number;
+  /** Saved with exactly this value. */
   saved: boolean;
+  /** Saved earlier with another value: the measurement a new save replaces. */
+  replaces?: string;
 }
 
 /** What the stopwatch holds for the run. */
@@ -159,6 +186,12 @@ export interface HeatClock {
  * The results of the run in finish order (stopwatch) or in the order of the people. With one person
  * the single finish — or the stopped time — is theirs without assigning.
  */
+function savedState(heat: Heat, key: string, text: string) {
+  const before = heat.saved[key];
+  if (!before) return { saved: false };
+  return before.text === text ? { saved: true } : { saved: false, replaces: before.measurementId };
+}
+
 export function heatResults(
   heat: Heat,
   exercise: Pick<Exercise, 'id' | 'measure'>,
@@ -170,7 +203,7 @@ export function heatResults(
     athleteId,
     text,
     ...(finishIndex === undefined ? {} : { finishIndex }),
-    saved: heat.saved.includes(key),
+    ...savedState(heat, key, text),
   });
   if (tool === 'stopwatch') {
     if (exercise.measure !== 'minSec' && exercise.measure !== 'secTenth') return [];

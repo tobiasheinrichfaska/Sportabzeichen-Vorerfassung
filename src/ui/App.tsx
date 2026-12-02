@@ -85,6 +85,13 @@ export function App() {
   const [count, countDispatch] = useReducer(counterReducer, 0);
   // the Durchgang lives in the app like the stopwatch, so a page change keeps its results
   const [heat, heatDispatch] = useReducer(heatReducer, '', newHeat);
+  // a reset anywhere (tool page, „Erfassen“, „Durchgang“) takes the finishes' assignments and saves
+  // with it, so the next finish 0 is a new result and never counts as saved
+  const clockPristine =
+    stopwatch.startedAt === null && stopwatch.accumulated === 0 && stopwatch.finishes.length === 0;
+  useEffect(() => {
+    if (clockPristine) heatDispatch({ type: 'clockReset' });
+  }, [clockPristine]);
   // the Zielvideo's camera, likewise kept while pages change
   const finishVideo = useFinishVideo();
   const [groupChoice, setGroupChoice] = useState(readGroupChoice);

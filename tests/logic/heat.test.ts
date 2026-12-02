@@ -72,8 +72,52 @@ describe('heatReducer', () => {
   it('„again“ keeps exercise, people and finish mode, clears the results', () => {
     let heat = heatReducer(two, { type: 'finishMode', mode: 'names' });
     heat = heatReducer(heat, { type: 'assign', finishIndex: 0, athleteId: 'a' });
-    heat = heatReducer(heat, { type: 'saved', key: 'f0' });
+    heat = heatReducer(heat, { type: 'saved', key: 'f0', text: '5,4', measurementId: 'm1' });
     expect(heatReducer(heat, { type: 'again' })).toEqual({ ...two, finishMode: 'names' });
+  });
+});
+
+describe('saved results follow their value (audit)', () => {
+  const save = (key: string, text: string, measurementId = 'm1') =>
+    ({ type: 'saved', key, text, measurementId }) as const;
+
+  it('a stopwatch reset outside the run takes the stopwatch results back, so f0 is new again', () => {
+    let heat = heatReducer(newHeat('sprint', ['a']), save('f0', '5,4'));
+    heat = heatReducer(heat, { type: 'clockReset' });
+    expect(heatResults(heat, sprint, finished(5432))[0]?.saved).toBe(false);
+    // counters stay saved
+    const counted = heatReducer(newHeat('rope-skipping', ['a']), save('ca', '3'));
+    expect(heatReducer(counted, { type: 'clockReset' })).toBe(counted);
+  });
+
+  it('a reset with nothing to take back leaves the state alone', () => {
+    const heat = newHeat('sprint', ['a']);
+    expect(heatReducer(heat, { type: 'clockReset' })).toBe(heat);
+  });
+
+  it('a changed value is not „saved“ any more and names the measurement it replaces', () => {
+    let heat = heatReducer(newHeat('rope-skipping', ['a']), {
+      type: 'count',
+      athleteId: 'a',
+      delta: 1,
+    });
+    heat = heatReducer(heat, save('ca', '1', 'm7'));
+    expect(heatResults(heat, skipping, finished())[0]).toMatchObject({ text: '1', saved: true });
+    heat = heatReducer(heat, { type: 'count', athleteId: 'a', delta: 1 });
+    expect(heatResults(heat, skipping, finished())[0]).toMatchObject({
+      text: '2',
+      saved: false,
+      replaces: 'm7',
+    });
+  });
+
+  it('a picture time taken for a saved finish makes it unsaved again', () => {
+    const heat = heatReducer(newHeat('sprint', ['a']), save('stop', '5,4', 'm2'));
+    expect(heatResults(heat, sprint, stopped(5432))[0]?.saved).toBe(true);
+    expect(heatResults(heat, sprint, stopped(5389))[0]).toMatchObject({
+      saved: false,
+      replaces: 'm2',
+    });
   });
 });
 
@@ -104,7 +148,7 @@ describe('heatResults', () => {
   it('counter and metronome: one result per person with a value; saved ones marked', () => {
     let heat = newHeat('rope-skipping', ['a', 'b']);
     heat = heatReducer(heat, { type: 'count', athleteId: 'b', delta: 1 });
-    heat = heatReducer(heat, { type: 'saved', key: 'cb' });
+    heat = heatReducer(heat, { type: 'saved', key: 'cb', text: '1', measurementId: 'm1' });
     expect(heatResults(heat, skipping, finished())).toEqual([
       { key: 'cb', athleteId: 'b', text: '1', saved: true },
     ]);
