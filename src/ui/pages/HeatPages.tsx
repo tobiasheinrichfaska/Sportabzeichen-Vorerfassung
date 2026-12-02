@@ -330,15 +330,18 @@ export function AssignPage(props: HeatProps) {
       setErrors((current) => ({ ...current, [key]: checked.errors }));
       return false;
     }
+    // a value changed after saving replaces the measurement made from it, never doubles it
+    if (result.replaces) dispatch({ type: 'removeMeasurement', measurementId: result.replaces });
+    const measurementId = newId('m');
     dispatch({
       type: 'addMeasurement',
       measurement: {
-        id: newId('m'),
+        id: measurementId,
         date: new Date().toISOString().slice(0, 10),
         ...checked.measurement,
       },
     });
-    heatDispatch({ type: 'saved', key });
+    heatDispatch({ type: 'saved', key, text: result.text, measurementId });
     setErrors((current) => ({ ...current, [key]: [] }));
     return true;
   }
@@ -479,7 +482,7 @@ export function AssignPage(props: HeatProps) {
                       </div>
                     )}
                     <button type="button" onClick={() => save(result.key)}>
-                      Speichern
+                      {result.replaces ? 'Geänderten Wert speichern (ersetzt)' : 'Speichern'}
                     </button>
                   </>
                 )}
