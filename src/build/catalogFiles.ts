@@ -59,15 +59,21 @@ export function inlineDetailImages(raw: unknown, imageDir: string): unknown {
   return { ...raw, details };
 }
 
-export function loadCatalogs(catalogDir: string): Catalog[] {
+/** `localTables: false` (live build) leaves `catalog/local/` unread, even where it exists. */
+export function loadCatalogs(
+  catalogDir: string,
+  options: { localTables?: boolean } = {},
+): Catalog[] {
+  const withLocal = options.localTables ?? true;
   return catalogYears(catalogDir).map((year) => {
     const local = join(catalogDir, 'local');
-    const details = readJson(join(local, `${year}.details.json`));
+    const read = (file: string) => (withLocal ? readJson(join(local, file)) : undefined);
+    const details = read(`${year}.details.json`);
     const result = assembleCatalog({
       catalog: readJson(join(catalogDir, year, 'catalog.json')),
       spaz: readJson(join(catalogDir, year, 'spaz.json')),
-      localRequirements: readJson(join(local, `${year}.requirements.json`)),
-      localClasses: readJson(join(local, `${year}.classes.json`)),
+      localRequirements: read(`${year}.requirements.json`),
+      localClasses: read(`${year}.classes.json`),
       localDetails:
         details === undefined
           ? undefined

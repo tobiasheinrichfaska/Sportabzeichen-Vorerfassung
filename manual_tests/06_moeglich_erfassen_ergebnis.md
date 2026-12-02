@@ -304,3 +304,23 @@ die App neu, sind nicht gespeicherte Ergebnisse weg – auf „Zuordnen“ bald 
       Wiederholungen bis dahin, ±1 korrigierbar. Nach der letzten Person hält das Metronom an.
 11. Übung ohne Werkzeug (z. B. Weitsprung).
     - „Für diese Übung gibt es kein Werkzeug – die Werte direkt auf „Erfassen“ eintragen.“
+
+## MT-48: Tabellen der Live-Fassung entsperren
+
+**Vorbedingung:** eine Live-Fassung, gebaut mit Passwort und lokalem Paket (sonst steht dort „nicht
+enthalten“); das Passwort kennt nur Tobias.
+
+1. Rad: „Geräte“ › „Datei“, zum Abschnitt „Tabellen“ blättern.
+   - Status „gesperrt“, ein Passwortfeld (Eingabe verdeckt, die Tastatur zoomt die Seite nicht).
+2. Ein falsches Passwort eingeben, „Entsperren“.
+   - Rot: „Das Passwort ist falsch.“; der Status bleibt „gesperrt“.
+3. Leer lassen, „Entsperren“.
+   - „Bitte das Passwort eingeben.“
+4. Das richtige Passwort eingeben, „Entsperren“.
+   - Status „entsperrt“, das Feld ist weg, „Hinterlegte Leistungsanforderungen“ zeigt eine Zahl > 0.
+   - „Möglich“ und „Erfassen“ zeigen Grenzwerte, „Klassen“ die Beschreibungen.
+5. App ganz schließen und neu öffnen.
+   - Wieder „gesperrt“ (das Passwort und die Tabellen werden nicht gespeichert); die Gruppen und
+     Messwerte sind weiter da.
+6. Ohne Entsperren arbeiten: Gruppe anlegen, Kind eintragen.
+   - Wie in der tabellenfreien Fassung („ohne Grenzwerte“), nichts geht kaputt.

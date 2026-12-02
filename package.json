@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "import:archivieren": "node tools/import-archivieren.ts",
     "build:hosted": "tsc --noEmit && vite build --mode hosted",
+    "build:live": "tsc --noEmit && vite build --mode live",
     "icons": "node tools/icons.ts",
     "hochladen": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../private/Auslieferung/upload.ps1 -Projekt . -Ziel app",
     "tester": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../private/Auslieferung/tester.ps1 -Projekt . -Ziel app",

@@ -242,7 +242,7 @@ export function evaluateAthlete(
   const results = [...groups.values()];
   const points = results.reduce((sum, result) => sum + pointsFor(result.level), 0);
   const award = results.every((result) => result.level) ? awardFor(points) : null;
-  const proof = swimProof(athlete, swims);
+  const proof = swimProof(athlete, swims, workbook.year);
   const swim = swimProofStatus(athlete, proof, workbook.year);
   const blocked = notes.some(
     (note) => note.code === 'consentMissing' || note.code === 'manualOpen',

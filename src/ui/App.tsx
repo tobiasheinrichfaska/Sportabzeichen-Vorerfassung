@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -36,6 +37,8 @@ import { ReibNavi } from './navigation/ReibNavi';
 import { CapturePage } from './pages/CapturePage';
 import { ChildrenPage } from './pages/ChildrenPage';
 import { FilePage, type UpdateState } from './pages/FilePage';
+import type { TablesStatus } from './pages/TablesSection';
+import { mergeCatalogs, unlockTables } from '../logic/tablesPackage';
 import { GroupsPage } from './pages/GroupsPage';
 import type { BookProps } from './pages/GroupSwitch';
 import { PlannedPage } from './pages/PlannedPage';
@@ -50,6 +53,9 @@ import { useFinishVideo } from './useFinishVideo';
 
 /** Catalog years built into this file — checked at build time, see src/build/catalogFiles.ts. */
 const CATALOGS: readonly Catalog[] = __CATALOGS__;
+
+/** The encrypted tables block of a live build ('' = none) — opened only by password, in memory. */
+const TABLES_BLOB: string = __TABLES_BLOB__;
 
 interface Start {
   workbook: Workbook;
@@ -74,6 +80,26 @@ function start(): Start {
 
 export function App() {
   const [initial] = useState(start);
+  // The catalogs enriched with the unlocked tables: memory only, never stored, gone after a restart
+  const [unlocked, setUnlocked] = useState<Catalog[] | null>(null);
+  const catalogs = useMemo(
+    () => (unlocked ? mergeCatalogs(CATALOGS, unlocked) : CATALOGS),
+    [unlocked],
+  );
+  const tablesStatus: TablesStatus =
+    TABLES_BLOB !== ''
+      ? unlocked
+        ? 'unlocked'
+        : 'locked'
+      : CATALOGS.some((entry) => entry.requirements.length > 0)
+        ? 'plain'
+        : 'none';
+  async function unlockWith(password: string): Promise<string[] | null> {
+    const result = await unlockTables(TABLES_BLOB, password);
+    if (!result.ok) return [result.message, ...result.errors.slice(0, 5)];
+    setUnlocked(result.catalogs);
+    return null;
+  }
   const [startPage] = useState(readPlace);
   const [workbook, setWorkbook] = useState(initial.workbook);
   const [autosave, setAutosave] = useState(initial.autosave);
@@ -170,7 +196,7 @@ export function App() {
     event.target.value = '';
     if (!file) return;
     try {
-      const parsed = parseWorkbook(await readTextFile(file), CATALOGS);
+      const parsed = parseWorkbook(await readTextFile(file), catalogs);
       if (!parsed.ok) {
         setErrors([`„${file.name}“ wurde nicht geöffnet:`, ...parsed.errors]);
         return;
@@ -193,11 +219,11 @@ export function App() {
     setInfo(result.ok ? 'Neu begonnen.' : '');
   }
 
-  const catalog = catalogForYear(CATALOGS, workbook.year);
+  const catalog = catalogForYear(catalogs, workbook.year);
   const noCatalog = (
     <p className="message error" role="alert">
       Für das Prüfungsjahr {workbook.year} ist kein Leistungskatalog vorhanden (enthalten:{' '}
-      {CATALOGS.map((entry) => `gültig ab ${entry.validFrom}`).join(', ') || 'keiner'}).
+      {catalogs.map((entry) => `gültig ab ${entry.validFrom}`).join(', ') || 'keiner'}).
     </p>
   );
 
@@ -262,7 +288,10 @@ export function App() {
       <FilePage
         workbook={workbook}
         catalog={catalog}
-        catalogs={CATALOGS}
+        catalogs={catalogs}
+        tablesStatus={tablesStatus}
+        onUnlockTables={unlockWith}
+        onLockTables={() => setUnlocked(null)}
         dispatch={dispatch}
         autosave={autosave}
         update={update}

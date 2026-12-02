@@ -220,3 +220,36 @@ describe('workbookReducer', () => {
     expect(workbookReducer(withData(), { type: 'replace', workbook: other })).toBe(other);
   });
 });
+
+describe('actions that would make the file unreadable leave the state unchanged', () => {
+  const base = () => withData();
+
+  it('addMeasurement: unknown person or doubled id', () => {
+    const book = base();
+    const m = { id: 'mx', athleteId: 'nobody', exerciseId: 'sprint', value: 70 };
+    expect(workbookReducer(book, { type: 'addMeasurement', measurement: m })).toBe(book);
+    const doubled = { ...m, id: 'm1', athleteId: 'p1' };
+    expect(workbookReducer(book, { type: 'addMeasurement', measurement: doubled })).toBe(book);
+  });
+
+  it('addAthlete and addChildToGroup: doubled id', () => {
+    const book = base();
+    expect(workbookReducer(book, { type: 'addAthlete', athlete: athlete({ id: 'p1' }) })).toBe(
+      book,
+    );
+    const groupId = book.groups[0]?.id ?? 'g';
+    const added = { type: 'addChildToGroup', athlete: athlete({ id: 'p1' }), groupId } as const;
+    expect(workbookReducer(book, added)).toBe(book);
+  });
+
+  it('addGroup / updateGroup: unknown children or doubled group id', () => {
+    const book = base();
+    const group = { id: 'gnew', name: 'Neu', athleteIds: ['nobody'] };
+    expect(workbookReducer(book, { type: 'addGroup', group })).toBe(book);
+    expect(workbookReducer(book, { type: 'updateGroup', group })).toBe(book);
+    const first = book.groups[0];
+    if (first) {
+      expect(workbookReducer(book, { type: 'addGroup', group: { ...first } })).toBe(book);
+    }
+  });
+});

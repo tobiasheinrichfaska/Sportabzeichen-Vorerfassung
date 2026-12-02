@@ -98,6 +98,13 @@ describe('swimProof (entered, or a swim recorded as an exercise)', () => {
     expect(swimProof({}, [attempt({ exerciseId: 'sprint', level: 'gold' })])).toBeNull();
   });
 
+  it('a swim dated after the exam year does not hide an older valid proof', () => {
+    const future = attempt({ measurementId: 'm9', year: 2030 });
+    const entered = { swimProofYear: 2025 };
+    expect(swimProof(entered, [future], 2026)).toEqual({ from: 'entered', year: 2025 });
+    expect(swimProofStatus(adult, swimProof(entered, [future], 2026), 2026)).toBe('valid');
+  });
+
   it('the Ausdauer swim counts without any level (no time needed)', () => {
     expect(swimProof({}, [attempt({})])).toEqual({
       from: 'measurement',

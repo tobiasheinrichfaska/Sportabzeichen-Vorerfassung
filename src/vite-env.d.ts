@@ -14,3 +14,6 @@ declare const __TESTER_INVITE__: string;
 
 /** Every catalog year, assembled and checked by vite.config.ts (src/build/catalogFiles.ts). */
 declare const __CATALOGS__: import('./logic/types').Catalog[];
+
+/** The encrypted tables block (JSON text) of a live build, '' where there is none. */
+declare const __TABLES_BLOB__: string;

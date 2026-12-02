@@ -480,6 +480,15 @@ Stopp Druck stellen?“ – proposal (pictures only in memory, ~2 s before to 1 
   `APP_MARK`), so a login page answered in its place can never replace the app on a device. Five new
   tests in `tests/build/sw.test.ts`, each shown failing on the old worker.
 
+**Publishing plan (Tobias, 2026-12): branches `test` and `main`.** Branch `test` → test zone
+(`npm run build:hosted`, with the tester invitation, tables only with the companion's package);
+branch `main` → live (`npm run build:live` → `dist-live/`, profile `live`: hosted like the test
+build, `testerInvite` false, **`localTables: false` — `catalog/local/` is never read**, even where the
+folder exists, until DOSB/DBS have clarified the rights). The check „Tests“ also runs on pushes to
+`test` and by hand, builds all three profiles and proves with `tools/pruefe-ohne-grenzwerte.ts` that
+the runner's builds carry no limits. The upload stays in the private repo `Freigabe` (not visible
+here); what must change there: [`docs/veroeffentlichung.md`](docs/veroeffentlichung.md).
+
 ### Handover — where to pick up
 
 - **Code:** public on GitHub, `tobiasheinrichfaska/Sportabzeichen-Vorerfassung` (Tobias 2026-11-14:
@@ -612,6 +621,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `src/main.tsx`                                                                                        | Entry point; mounts `App`                                                                                                                                                                                                     |
 | `src/build/profiles.ts`                                                                               | Build profiles `file` / `hosted` (worker, manifest, head tags) as data                                                                                                                                                        |
 | `hosted-public/`                                                                                      | Copied next to the hosted page: `sw.js` (start from the cache, quiet update), `manifest.json`, icons                                                                                                                          |
+| `docs/veroeffentlichung.md`                                                                           | Publishing plan test/main, live without tables, what changes in `Freigabe`                                                                                                                                                    |
 | `deploy/upload.json`                                                                                  | Upload target `app` → `NebenprojektSportabzeichen/` for `private/Auslieferung` (`deploy/.local/` gitignored)                                                                                                                  |
 | `tools/icons.ts`                                                                                      | Writes the PNG icons (`npm run icons`)                                                                                                                                                                                        |
 | `src/logic/navigation/`                                                                               | Reibräder from TKD-Trainerbuch: `baum.ts` (our tree, where the app was), `rad.ts`, `ring.ts`, `getriebe.ts`                                                                                                                   |
@@ -623,6 +633,8 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `tests/logic/navigation/navigation.test.ts`                                                           | Tree, where the app was, swiping, Reibräder, gear train, wheel geometry                                                                                                                                                       |
 | `src/vite-env.d.ts`                                                                                   | Vite types + `__APP_VERSION__`, `__CATALOGS__`                                                                                                                                                                                |
 | `src/build/csp.ts`                                                                                    | Build step: hash-based Content-Security-Policy (+ `csp.test.ts`)                                                                                                                                                              |
+| `src/build/tablesBlob.ts`, `src/build/noLimits.ts`                                                    | Build step: encrypted tables block of the live build (password from `SPORTABZEICHEN_PAKET_PASSWORT`), proof of no plain limits (+ tests)                                                                                      |
+| `src/logic/tablesCrypto.ts`, `src/logic/tablesPackage.ts`                                             | AES-GCM/PBKDF2 of the tables package, payload check, merge into the catalogs (`tests/logic/tablesCrypto.test.ts`)                                                                                                             |
 | `src/build/catalogFiles.ts`                                                                           | Build step: loads every `catalog/<year>/` + `catalog/local/` file; a broken package stops the build (+ test)                                                                                                                  |
 | **`src/logic/`**                                                                                      | **UI-free data + rules**                                                                                                                                                                                                      |
 | `src/logic/types.ts`                                                                                  | All entities (Catalog, Exercise, Requirement, DisabilityClass, Workbook, Athlete, …)                                                                                                                                          |
@@ -694,9 +706,31 @@ Key decisions:
 
 ## Known Limitations
 
-- **Planned (Tobias 2026-11-14):** the hosted file carries the whole local package **AES-GCM-encrypted,
-  unlocked with a password** (PBKDF2 like TKD-Trainerbuch E4); then the folder needs no server login.
-  Reasons and the rights research: the private companion repo (`docs/privat/plattform-abgleich.md`) and `docs/privat/recherche-rechte-dosb.md`.
+- **Done (Tobias decision, 2026-12-02): the live build carries the local tables AES-GCM-encrypted,
+  unlocked in the app with a password.** Page „Datei“ › „Tabellen“ (`TablesSection.tsx`): status
+  nicht enthalten / gesperrt / entsperrt (a plain build shows „enthalten“), password field (16 px,
+  `type=password`, `autocomplete=off`), „Entsperren“ / „Wieder sperren“. Logic `tablesCrypto.ts`
+  (`encryptPackage` / `decryptPackage`: PBKDF2-SHA256 ≥ 600 000 rounds, random salt + IV per build,
+  AES-GCM with a fixed AAD, key check so „Passwort falsch“ is told from „beschädigt“, WebCrypto only,
+  crypto injectable) and `tablesPackage.ts` (payload = the assembled catalogs with tables, checked by
+  `validateCatalog` after opening, `mergeCatalogs` replaces the public catalog of the same year).
+  The opened package lives only in App memory (never localStorage/IndexedDB, password never kept).
+  Build (`src/build/tablesBlob.ts`, `vite.config.ts`): password only from the environment variable
+  `SPORTABZEICHEN_PAKET_PASSWORT` (never printed, a password under 12 characters stops the build,
+  under 20 gets a hint). Profile `live` (`encryptedTables: true`, `localTables: false`): with the
+  variable AND `catalog/local/` the blob goes into the page (`__TABLES_BLOB__`), the page's own
+  catalogs stay without limits; without either the build does **not** fail, builds without tables
+  and says so in the log. `file` and `hosted` (test) keep plain tables as before — the smallest
+  clean rule, no blob there. `tools/pruefe-ohne-grenzwerte.ts` (`src/build/noLimits.ts`) also fails
+  on plain limit rows or inlined pictures, so a live build with a blob still proves no plain table.
+  MT-48.
+- **The encrypted block is publicly downloadable** (live build): anyone can fetch it and guess
+  passwords offline. Security rests entirely on the password's strength — **at least 20 characters**
+  (random or a long passphrase); 600 000 PBKDF2 rounds only slow a guess down. Giving the password
+  away gives the tables away; once opened on a device the tables are in its memory, and a changed
+  password needs a new build. Rights: nothing is published as clear text, but the encrypted block
+  is still a distribution of DOSB/DBS tables to everyone who gets the password — only after
+  DOSB/DBS have clarified the rights.
 - **Limits only in builds with the local package** (`catalog/local/`, never in git — on the PC or
   in a cloud session with the companion repo, where `dist/` then holds the tables too) — the
   public plain file says „ohne Grenzwerte gebaut“. Gerätturnen descriptions per level and the
@@ -778,6 +812,11 @@ camera=(self), …` (checked 2026-11-15 without login and by Claude in Chrome; r
 - **Ausführung only with the local package** — the public plain file has no step sequences or
   Gerätturnen pictures (DOSB rights, like the tables); the video links open YouTube outside the app
   and need internet. MmB Gerätturnen-like exercises have no details (the DBS handbook has none).
+- **A stored time of 0 makes a file unreadable** — since PR #7 `fitsMeasure` refuses a time below one
+  unit, and `parseWorkbook` refuses the whole file with „Wert ungültig“. Not loosened (2026-12-02): a
+  tolerant load would have to drop that measurement, which is data loss, and the reader has no
+  channel for named warnings yet. A file from before PR #7 with such a value needs the value edited
+  out by hand.
 - **Sex:** only w/m (evaluation categories); non-binary athletes choose one (Wegweiser 2026).
 - **Zielvideo not yet tried on a real phone** (2026-11-11) — checked only with Chromium's fake camera.
   Open (MT-42): iPhone Safari/home screen (camera permission, the off-page video element), frame rate

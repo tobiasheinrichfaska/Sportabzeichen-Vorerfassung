@@ -3,6 +3,7 @@ import { readYearInput } from '../../logic/age';
 import { GROUPS, TRACKS } from '../../logic/reference';
 import type { Catalog, Workbook } from '../../logic/types';
 import type { WorkbookAction } from '../../logic/workbook';
+import { TablesSection, type TablesStatus } from './TablesSection';
 import { isHosted, lookForVersion, updateWithLogin } from '../../io/serviceWorker';
 
 /** What the last look for a new version found. */
@@ -35,6 +36,9 @@ export function FilePage({
   onRestart,
   persistence,
   lastSaved,
+  tablesStatus,
+  onUnlockTables,
+  onLockTables,
 }: {
   workbook: Workbook;
   catalog: Catalog | undefined;
@@ -48,6 +52,9 @@ export function FilePage({
   onRestart: () => void;
   persistence: 'granted' | 'denied' | 'unsupported' | 'asking';
   lastSaved: string | null;
+  tablesStatus: TablesStatus;
+  onUnlockTables: (password: string) => Promise<string[] | null>;
+  onLockTables: () => void;
 }) {
   // what is being typed into the exam year: the stored year changes only with four digits
   const [yearDraft, setYearDraft] = useState<string | null>(null);
@@ -143,6 +150,8 @@ export function FilePage({
           {workbook.measurements.length} Messwerte
         </p>
       </section>
+
+      <TablesSection status={tablesStatus} onUnlock={onUnlockTables} onLock={onLockTables} />
 
       {catalog ? (
         <section>

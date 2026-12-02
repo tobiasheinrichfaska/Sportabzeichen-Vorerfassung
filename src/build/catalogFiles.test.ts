@@ -1,6 +1,6 @@
 // The build step that loads every catalog year — run against the real catalog folder, so a broken
 // package (public or local) fails here as it would fail the build.
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { variantName } from '../logic/catalog';
 import { catalogYears, inlineDetailImages, loadCatalogs } from './catalogFiles';
@@ -80,4 +80,34 @@ describe('loadCatalogs', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  // Live build (rights of DOSB/DBS not clarified): the local package is not read at all.
+  it('localTables: false leaves catalog/local/ unread, even where it exists', () => {
+    const dir = join(__dirname, '..', '..', '.tmp', 'catalog-live');
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(join(dir, 'local'), { recursive: true });
+    cpSync(join(CATALOG_DIR, '2026'), join(dir, '2026'), { recursive: true });
+    // an invented, broken local file: read -> the build stops, not read -> no trace of it
+    writeFileSync(join(dir, 'local', '2026.requirements.json'), '{"kaputt": true}');
+    try {
+      expect(() => loadCatalogs(dir)).toThrow(/Leistungskatalog 2026 ist fehlerhaft/);
+      const live = loadCatalogs(dir, { localTables: false });
+      expect(live[0]?.requirements).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(!existsSync(join(CATALOG_DIR, 'local', '2026.requirements.json')))(
+    'with the real local package: the live catalog still has no limits, the others have',
+    () => {
+      const withTables = loadCatalogs(CATALOG_DIR).find((c) => c.validFrom === 2026);
+      const live = loadCatalogs(CATALOG_DIR, { localTables: false }).find(
+        (c) => c.validFrom === 2026,
+      );
+      expect(withTables?.requirements.length).toBeGreaterThan(0);
+      expect(live?.requirements).toEqual([]);
+      expect(live?.details ?? []).toEqual([]);
+    },
+  );
 });
