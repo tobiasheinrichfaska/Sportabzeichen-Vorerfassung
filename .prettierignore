@@ -1,5 +1,6 @@
 dist/
 dist-hosted/
+dist-live/
 coverage/
 deploy/.local/
 .tmp/

@@ -480,6 +480,15 @@ Stopp Druck stellen?“ – proposal (pictures only in memory, ~2 s before to 1 
   `APP_MARK`), so a login page answered in its place can never replace the app on a device. Five new
   tests in `tests/build/sw.test.ts`, each shown failing on the old worker.
 
+**Publishing plan (Tobias, 2026-12): branches `test` and `main`.** Branch `test` → test zone
+(`npm run build:hosted`, with the tester invitation, tables only with the companion's package);
+branch `main` → live (`npm run build:live` → `dist-live/`, profile `live`: hosted like the test
+build, `testerInvite` false, **`localTables: false` — `catalog/local/` is never read**, even where the
+folder exists, until DOSB/DBS have clarified the rights). The check „Tests“ also runs on pushes to
+`test` and by hand, builds all three profiles and proves with `tools/pruefe-ohne-grenzwerte.ts` that
+the runner's builds carry no limits. The upload stays in the private repo `Freigabe` (not visible
+here); what must change there: [`docs/veroeffentlichung.md`](docs/veroeffentlichung.md).
+
 ### Handover — where to pick up
 
 - **Code:** public on GitHub, `tobiasheinrichfaska/Sportabzeichen-Vorerfassung` (Tobias 2026-11-14:
@@ -612,6 +621,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `src/main.tsx`                                                                                        | Entry point; mounts `App`                                                                                                                                                                                                     |
 | `src/build/profiles.ts`                                                                               | Build profiles `file` / `hosted` (worker, manifest, head tags) as data                                                                                                                                                        |
 | `hosted-public/`                                                                                      | Copied next to the hosted page: `sw.js` (start from the cache, quiet update), `manifest.json`, icons                                                                                                                          |
+| `docs/veroeffentlichung.md`                                                                           | Publishing plan test/main, live without tables, what changes in `Freigabe`                                                                                                                                                    |
 | `deploy/upload.json`                                                                                  | Upload target `app` → `NebenprojektSportabzeichen/` for `private/Auslieferung` (`deploy/.local/` gitignored)                                                                                                                  |
 | `tools/icons.ts`                                                                                      | Writes the PNG icons (`npm run icons`)                                                                                                                                                                                        |
 | `src/logic/navigation/`                                                                               | Reibräder from TKD-Trainerbuch: `baum.ts` (our tree, where the app was), `rad.ts`, `ring.ts`, `getriebe.ts`                                                                                                                   |

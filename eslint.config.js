@@ -9,6 +9,8 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 export default defineConfig([
   globalIgnores([
     'dist',
+    'dist-hosted',
+    'dist-live',
     'coverage',
     '.tmp',
     'import',
