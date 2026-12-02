@@ -778,6 +778,11 @@ camera=(self), …` (checked 2026-11-15 without login and by Claude in Chrome; r
 - **Ausführung only with the local package** — the public plain file has no step sequences or
   Gerätturnen pictures (DOSB rights, like the tables); the video links open YouTube outside the app
   and need internet. MmB Gerätturnen-like exercises have no details (the DBS handbook has none).
+- **A stored time of 0 makes a file unreadable** — since PR #7 `fitsMeasure` refuses a time below one
+  unit, and `parseWorkbook` refuses the whole file with „Wert ungültig“. Not loosened (2026-12-02): a
+  tolerant load would have to drop that measurement, which is data loss, and the reader has no
+  channel for named warnings yet. A file from before PR #7 with such a value needs the value edited
+  out by hand.
 - **Sex:** only w/m (evaluation categories); non-binary athletes choose one (Wegweiser 2026).
 - **Zielvideo not yet tried on a real phone** (2026-11-11) — checked only with Chromium's fake camera.
   Open (MT-42): iPhone Safari/home screen (camera permission, the off-page video element), frame rate

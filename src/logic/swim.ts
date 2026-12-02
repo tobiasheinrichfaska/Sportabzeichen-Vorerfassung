@@ -80,13 +80,16 @@ export type SwimProof =
 
 /**
  * The proof that counts: the latest of the entered one and the swims recorded as exercises. At the
- * same year the recorded swim wins (it carries its own evidence).
+ * same year the recorded swim wins (it carries its own evidence). With `year` (the exam year),
+ * swims dated after it are ignored: they must not hide an older valid proof.
  */
 export function swimProof(
   athlete: Pick<Athlete, 'swimProofYear' | 'swimProofWay'>,
   attempts: readonly SwimAttempt[],
+  year?: number,
 ): SwimProof | null {
   const proving = attempts
+    .filter((attempt) => year === undefined || attempt.year <= year)
     .filter((attempt) => {
       const rule = SWIM_PROOF_EXERCISES[attempt.exerciseId];
       return rule === 'any' || (rule === 'bronze' && attempt.level !== null);

@@ -77,6 +77,13 @@ function dropStaleClass(measurement: Measurement, athlete: Athlete): Measurement
   return copy;
 }
 
+const hasId = (entries: readonly { id: string }[], id: string) =>
+  entries.some((entry) => entry.id === id);
+
+/** A group may only name children that exist (parseWorkbook refuses the whole file otherwise). */
+const knowsAll = (state: Workbook, ids: readonly string[]) =>
+  ids.every((id) => hasId(state.athletes, id));
+
 export function workbookReducer(state: Workbook, action: WorkbookAction): Workbook {
   switch (action.type) {
     case 'setYear':
@@ -84,9 +91,11 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
     case 'setOrganisation':
       return { ...state, organisation: action.organisation };
     case 'addAthlete':
+      if (hasId(state.athletes, action.athlete.id)) return state;
       return { ...state, athletes: [...state.athletes, normalizeClasses(action.athlete)] };
     case 'addChildToGroup': {
       if (!state.groups.some((group) => group.id === action.groupId)) return state;
+      if (hasId(state.athletes, action.athlete.id)) return state;
       return {
         ...state,
         athletes: [...state.athletes, normalizeClasses(action.athlete)],
@@ -121,8 +130,12 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
       };
     }
     case 'addGroup':
+      if (hasId(state.groups, action.group.id) || !knowsAll(state, action.group.athleteIds)) {
+        return state;
+      }
       return { ...state, groups: [...state.groups, action.group] };
     case 'updateGroup':
+      if (!knowsAll(state, action.group.athleteIds)) return state;
       return {
         ...state,
         groups: state.groups.map((group) => (group.id === action.group.id ? action.group : group)),
@@ -144,6 +157,12 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
       );
     }
     case 'addMeasurement':
+      if (
+        !hasId(state.athletes, action.measurement.athleteId) ||
+        hasId(state.measurements, action.measurement.id)
+      ) {
+        return state;
+      }
       return { ...state, measurements: [...state.measurements, action.measurement] };
     case 'removeMeasurement':
       return {
