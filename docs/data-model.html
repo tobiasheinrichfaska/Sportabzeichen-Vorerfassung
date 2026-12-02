@@ -319,6 +319,7 @@
           <tr><td><code>measurements</code></td><td>Measurement[]</td><td>ja</td><td>Messwerte</td></tr>
           <tr><td><code>manualAssessments</code></td><td>ManualAssessment[]</td><td>ja</td><td>Gruppen, die der Prüfer von Hand entscheidet (Ausgleichsbedingung, Klassenkombination)</td></tr>
           <tr><td><code>profileChoices</code></td><td>ProfileChoice[]</td><td>ja</td><td>Endgültiges Prüfungsprofil: übernommener Messwert je Gruppe</td></tr>
+          <tr><td><code>removed</code></td><td>Removal[]</td><td>nein</td><td>Löschmarken <code>{kind: 'athlete' | 'measurement' | 'group', id, at}</code> (<code>at</code> = ISO-Zeitpunkt, leer wenn nicht angegeben): wo etwas entfernt wurde. Nur dafür da, die Löschung beim Zusammenführen auf einem anderen Gerät <em>als Rückfrage</em> anzubieten, nie automatisch. Fehlt in älteren Dateien (laden unverändert); Dateiformat bleibt Version 2; je Art und id höchstens einmal. Schreiben <code>removeAthlete</code>, <code>removeMeasurement</code>, <code>removeGroup</code> (und <code>removeGroupWithChildren</code>) nur, wenn es den Eintrag gab.</td></tr>
         </tbody>
       </table>
       <p class="muted">
@@ -442,6 +443,7 @@
           <tr><td><code>setPlans</code></td><td>Mehrere Kinder machen die Übung – oder nicht mehr (Seite „Planen“: „Alle, die können“ / „Keins“)</td><td>unbekannte Kinder übersprungen, kein Plan doppelt; nichts geändert = derselbe Zustand</td></tr>
           <tr><td><code>setProfileChoice</code></td><td>Übernommenen Messwert einer Gruppe festlegen; <code>null</code> hebt die Wahl auf (bestes Ergebnis zählt)</td><td>ersetzt eine frühere Wahl derselben Gruppe</td></tr>
           <tr><td><code>replace</code></td><td>Ganze Arbeitsmappe ersetzen (Datei öffnen, neu beginnen)</td><td>–</td></tr>
+          <tr><td><code>merge</code></td><td>Arbeitsmappe eines anderen Geräts übernehmen wie entschieden (<code>applyMerge</code>, <code>merge.ts</code>)</td><td>abgelehnte Zusammenführung (z. B. Jahr nicht bestätigt): nichts</td></tr>
         </tbody>
       </table>
 

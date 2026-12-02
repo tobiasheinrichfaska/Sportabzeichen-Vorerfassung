@@ -331,7 +331,12 @@ export function AssignPage(props: HeatProps) {
       return false;
     }
     // a value changed after saving replaces the measurement made from it, never doubles it
-    if (result.replaces) dispatch({ type: 'removeMeasurement', measurementId: result.replaces });
+    if (result.replaces)
+      dispatch({
+        type: 'removeMeasurement',
+        measurementId: result.replaces,
+        at: new Date().toISOString(),
+      });
     const measurementId = newId('m');
     dispatch({
       type: 'addMeasurement',

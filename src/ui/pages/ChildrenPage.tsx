@@ -182,7 +182,7 @@ export function ChildrenPage({ workbook, dispatch, catalog, group, chooseGroup }
   function remove(child: Athlete) {
     const label = childLabel(child, members);
     if (window.confirm(`„${label}“ mit allen Werten löschen?`)) {
-      dispatch({ type: 'removeAthlete', athleteId: child.id });
+      dispatch({ type: 'removeAthlete', athleteId: child.id, at: new Date().toISOString() });
       setEditing(null);
     }
   }

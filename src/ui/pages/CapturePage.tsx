@@ -449,6 +449,7 @@ export function CapturePage({
                                 dispatch({
                                   type: 'removeMeasurement',
                                   measurementId: measurement.id,
+                                  at: new Date().toISOString(),
                                 });
                               }
                             }}

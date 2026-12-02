@@ -11,6 +11,8 @@ import type {
   Workbook,
 } from './types.ts';
 import { WORKBOOK_FORMAT, WORKBOOK_VERSION } from './types.ts';
+import { applyMerge, type MergeDecisions, type MergePlan } from './merge.ts';
+import { withoutAthlete, withoutGroup, withoutMeasurement } from './removal.ts';
 
 export function emptyWorkbook(year: number): Workbook {
   return {
@@ -34,14 +36,15 @@ export type WorkbookAction =
   /** A child entered on the page „Kinder“: added and put into the group shown there. */
   | { type: 'addChildToGroup'; athlete: Athlete; groupId: string }
   | { type: 'updateAthlete'; athlete: Athlete }
-  | { type: 'removeAthlete'; athleteId: string }
+  /** `at` (ISO date-time) goes into the removal mark. */
+  | { type: 'removeAthlete'; athleteId: string; at?: string }
   | { type: 'addGroup'; group: AthleteGroup }
   | { type: 'updateGroup'; group: AthleteGroup }
-  | { type: 'removeGroup'; groupId: string }
+  | { type: 'removeGroup'; groupId: string; at?: string }
   /** The group and its children that are in no other group, with everything of theirs. */
-  | { type: 'removeGroupWithChildren'; groupId: string }
+  | { type: 'removeGroupWithChildren'; groupId: string; at?: string }
   | { type: 'addMeasurement'; measurement: Measurement }
-  | { type: 'removeMeasurement'; measurementId: string }
+  | { type: 'removeMeasurement'; measurementId: string; at?: string }
   | { type: 'addManualAssessment'; assessment: ManualAssessment }
   | { type: 'updateManualAssessment'; assessment: ManualAssessment }
   | { type: 'removeManualAssessment'; assessmentId: string }
@@ -54,7 +57,9 @@ export type WorkbookAction =
    * „Keins“). Unknown children are skipped, a plan is never doubled.
    */
   | { type: 'setPlans'; athleteIds: readonly string[]; exerciseId: string; planned: boolean }
-  | { type: 'replace'; workbook: Workbook };
+  | { type: 'replace'; workbook: Workbook }
+  /** Takes another device's workbook in as decided (see merge.ts); a refused merge changes nothing. */
+  | { type: 'merge'; plan: MergePlan; decisions: MergeDecisions };
 
 /**
  * Deactivated classes stay a subset of the possible ones; regular athletes have none. A swim-proof
@@ -114,21 +119,8 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
         measurements: state.measurements.map((m) => dropStaleClass(m, athlete)),
       };
     }
-    case 'removeAthlete': {
-      const other = (entry: { athleteId: string }) => entry.athleteId !== action.athleteId;
-      return {
-        ...state,
-        athletes: state.athletes.filter((athlete) => athlete.id !== action.athleteId),
-        groups: state.groups.map((group) => ({
-          ...group,
-          athleteIds: group.athleteIds.filter((id) => id !== action.athleteId),
-        })),
-        measurements: state.measurements.filter(other),
-        manualAssessments: state.manualAssessments.filter(other),
-        profileChoices: state.profileChoices.filter(other),
-        plans: state.plans.filter(other),
-      };
-    }
+    case 'removeAthlete':
+      return withoutAthlete(state, action.athleteId, action.at ?? '');
     case 'addGroup':
       if (hasId(state.groups, action.group.id) || !knowsAll(state, action.group.athleteIds)) {
         return state;
@@ -141,7 +133,7 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
         groups: state.groups.map((group) => (group.id === action.group.id ? action.group : group)),
       };
     case 'removeGroup':
-      return { ...state, groups: state.groups.filter((group) => group.id !== action.groupId) };
+      return withoutGroup(state, action.groupId, action.at ?? '');
     case 'removeGroupWithChildren': {
       const elsewhere = new Set(
         state.groups.filter((g) => g.id !== action.groupId).flatMap((g) => g.athleteIds),
@@ -150,10 +142,10 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
         state.groups
           .find((group) => group.id === action.groupId)
           ?.athleteIds.filter((id) => !elsewhere.has(id)) ?? [];
-      const withoutGroup = workbookReducer(state, { type: 'removeGroup', groupId: action.groupId });
+      const at = action.at ?? '';
       return leaving.reduce(
-        (book, athleteId) => workbookReducer(book, { type: 'removeAthlete', athleteId }),
-        withoutGroup,
+        (book, athleteId) => withoutAthlete(book, athleteId, at),
+        withoutGroup(state, action.groupId, at),
       );
     }
     case 'addMeasurement':
@@ -165,13 +157,7 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
       }
       return { ...state, measurements: [...state.measurements, action.measurement] };
     case 'removeMeasurement':
-      return {
-        ...state,
-        measurements: state.measurements.filter((m) => m.id !== action.measurementId),
-        profileChoices: state.profileChoices.filter(
-          (c) => c.measurementId !== action.measurementId,
-        ),
-      };
+      return withoutMeasurement(state, action.measurementId, action.at ?? '');
     case 'addManualAssessment':
       return { ...state, manualAssessments: [...state.manualAssessments, action.assessment] };
     case 'updateManualAssessment':
@@ -227,5 +213,9 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
     }
     case 'replace':
       return action.workbook;
+    case 'merge': {
+      const merged = applyMerge(state, action.plan, action.decisions);
+      return merged.ok ? merged.workbook : state;
+    }
   }
 }

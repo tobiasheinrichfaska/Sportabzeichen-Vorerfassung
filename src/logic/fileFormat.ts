@@ -260,6 +260,23 @@ export function parseWorkbook(text: string, catalogs: readonly Catalog[]): Parse
     planned.add(key);
   }
 
+  if (book.removed !== undefined) {
+    const marks = check.list(book, 'removed', 'Löschmarken');
+    const marked = new Set<string>();
+    for (const mark of marks) {
+      const where = `Löschmarke ${String(mark.kind)}/${String(mark.id)}`;
+      check.require(
+        mark.kind === 'athlete' || mark.kind === 'measurement' || mark.kind === 'group',
+        `${where}: Art ungültig.`,
+      );
+      check.require(isText(mark.id) && mark.id !== '', `${where}: „id“ fehlt.`);
+      check.text(mark, 'at', where);
+      const key = `${String(mark.kind)}|${String(mark.id)}`;
+      check.require(!marked.has(key), `${where}: doppelt.`);
+      marked.add(key);
+    }
+  }
+
   if (check.errors.length > 0) return { ok: false, errors: check.errors };
   return { ok: true, workbook: { ...book, version: WORKBOOK_VERSION } as unknown as Workbook };
 }

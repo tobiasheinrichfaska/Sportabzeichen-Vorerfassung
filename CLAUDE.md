@@ -137,6 +137,35 @@ möchte ich live mit 4 Kindern testen und erfassen.“
   Windows ~8× slower (no JIT) — not the app. Rehearsal script in WebKit as iPhone 13 passed (example
   group, comma time, stopwatch buttons, save, reload). Live-test guide: `manual_tests/07_live_test.md`.
 
+### Merging two workbooks (2026-12, logic only)
+
+Tobias: „NIE automatisch verschmelzen, immer nachfragen; nichts geht verloren“; removals „fragen wie
+bei Dubletten“. UI-free, no page yet (the „Übertragen“ page is to use it).
+
+- `src/logic/merge.ts`: `planMerge(local, incoming)` → `MergePlan` (`neu`, `gleich`, `konflikte`,
+  `kandidaten`, `loeschvorschlaege`, `wiederherstellungen`, `warnungen`, plus `eingehend`);
+  `applyMerge(local, plan, decisions)` → `{ ok, workbook }` or `{ ok: false, errors }`; reducer action
+  `merge`. Both rest on one pass, so a plan can never disagree with its application.
+- Rules: same id = same record; measurements united by id (another value for the same child and
+  exercise = two attempts); a child with another id but the same first name + birth year + sex is a
+  **candidate** — undecided means „anderes Kind“, „dasselbe Kind“ (`decisions.kinder[incomingId] =
+localId`) rewrites the id in measurements, groups, plans, profile choices and manual assessments;
+  differing fields of one child (`stammdaten`, `klassen`, `einwilligung`, `schwimmnachweis`) keep the
+  local value unless `decisions.felder['<id>:<feld>'] = 'eingehend'`; a consent „ja“ is never replaced
+  by „nein“; groups: members united, same-named groups of another id only by `decisions.gruppen`;
+  plans united; profile choices and manual assessments in conflict stay local and are only shown;
+  another exam year needs `jahrBestaetigt`; references to missing children are refused and named.
+- **Removal marks:** `Workbook.removed?: {kind: 'athlete'|'measurement'|'group', id, at}[]` (file format
+  stays 2, old files load unchanged, checked in `fileFormat.ts`, written by `removal.ts` helpers used
+  by the reducer; actions take an optional `at`, the UI passes the time). A mark of the other device
+  for something still here is a `loeschvorschlag` (`decisions.loeschen['<kind>:<id>'] = true` removes,
+  with the usual cascade); something removed here that the other device still has is a
+  `wiederherstellung` (stays removed unless `decisions.wiederherstellen`). Marks for things already
+  gone here are taken over so a third device learns of them.
+- Known edges: a class taken over from the other side that a local measurement still points to is
+  dropped from that measurement (value kept, warning); group membership removals are not marked (members
+  are united); no user interface yet.
+
 ### Expected values and plans (2026-11-10)
 
 Tobias: „wenn ich eine Übung anklicke, den Aufbau sehen und für ein Kind auch gleich die Werte, die
@@ -648,6 +677,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `src/logic/evaluation.ts`                                                                             | Level per measurement, best per group, points, award, notes (German texts)                                                                                                                                                    |
 | `src/logic/swim.ts`                                                                                   | Nachweis der Schwimmfertigkeit (Kap. 4.2): validity, ways by age, proof from recorded swims                                                                                                                                   |
 | `src/logic/workbook.ts`                                                                               | Workbook reducer (cascades on athlete removal / class change)                                                                                                                                                                 |
+| `src/logic/merge.ts`, `src/logic/removal.ts`                                                          | Merging two workbooks (plan + apply, decisions); removal marks written on removal                                                                                                                                             |
 | `src/logic/fileFormat.ts`                                                                             | Save/load JSON with full validation                                                                                                                                                                                           |
 | `src/logic/fileName.ts`                                                                               | Suggested file name                                                                                                                                                                                                           |
 | `src/logic/stopwatch.ts`                                                                              | Stopwatch state machine, finish times, card reading (cut off) + one finer digit                                                                                                                                               |
