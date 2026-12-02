@@ -24,7 +24,7 @@ const AHEAD_S = 0.1;
 
 type Tone = 'beat' | 'accent' | 'milestone';
 
-function tone(context: AudioContext, time: number, kind: Tone) {
+function tone(context: AudioContext, time: number, kind: Tone): OscillatorNode {
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   // the milestone: lower and longer, clearly not a beat of the pattern
@@ -36,6 +36,7 @@ function tone(context: AudioContext, time: number, kind: Tone) {
   oscillator.connect(gain).connect(context.destination);
   oscillator.start(time);
   oscillator.stop(time + length + 0.02);
+  return oscillator;
 }
 
 interface Run {
@@ -67,18 +68,27 @@ export function useBeat(pattern: readonly string[]) {
     // from the start itself: a realigned start lies a moment in the past, its beat plays at once
     let scheduledUntil = run.start;
     const pending: Beat[] = [];
+    // tones handed to the audio clock but not yet played: a realigned or stopped run takes them
+    // back, else the old beat sounds next to the new one (a double tone)
+    const queued: { oscillator: OscillatorNode; time: number }[] = [];
     const timer = window.setInterval(() => {
       const until = audio.currentTime + AHEAD_S;
       for (const next of beatsInWindow(run.start, run.bpm, scheduledUntil, until)) {
         const first = pattern.length > 0 && next.index % pattern.length === 0;
-        tone(
-          audio,
-          Math.max(next.time, audio.currentTime),
-          isMilestone(pattern, next.index) ? 'milestone' : first ? 'accent' : 'beat',
-        );
+        const time = Math.max(next.time, audio.currentTime);
+        queued.push({
+          oscillator: tone(
+            audio,
+            time,
+            isMilestone(pattern, next.index) ? 'milestone' : first ? 'accent' : 'beat',
+          ),
+          time,
+        });
         pending.push(next);
       }
       scheduledUntil = until;
+      while (queued.length > 0 && (queued[0]?.time ?? Infinity) < audio.currentTime - 1)
+        queued.shift();
     }, TICK_MS);
     let frame = requestAnimationFrame(function show() {
       while (pending.length > 0 && (pending[0]?.time ?? Infinity) <= audio.currentTime) {
@@ -94,8 +104,25 @@ export function useBeat(pattern: readonly string[]) {
     return () => {
       window.clearInterval(timer);
       cancelAnimationFrame(frame);
+      for (const { oscillator, time } of queued) {
+        if (time <= audio.currentTime) continue;
+        try {
+          oscillator.stop();
+        } catch {
+          // already ended
+        }
+      }
     };
   }, [run, pattern]);
+
+  // the audio device is given back when the page of the beat is left
+  useEffect(
+    () => () => {
+      void context.current?.close().catch(() => undefined);
+      context.current = null;
+    },
+    [],
+  );
 
   /** Started by a plain tap: touch browsers only allow audio after a completed tap. */
   async function start(bpm: number) {
