@@ -642,3 +642,80 @@ details.detail > summary {
   display: inline-block;
   padding: 6px 4px;
 }
+
+/* Übertragen: the QR loop is dark on white in dark mode too; a camera needs the light ground */
+.qr-loop {
+  margin: 12px 0;
+}
+
+.qr-svg {
+  display: block;
+  width: min(100%, 26rem);
+  aspect-ratio: 1;
+  margin: 8px auto;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.qr-count {
+  text-align: center;
+  margin: 4px 0;
+}
+
+.qr-controls {
+  justify-content: center;
+}
+
+.qr-big {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 16px;
+  background: #fff;
+  color: #1d1d1f;
+}
+
+.qr-big .qr-svg {
+  width: min(100%, 78vh);
+}
+
+.qr-big button {
+  color: #1d1d1f;
+  border-color: #aaa;
+}
+
+.scan-video {
+  display: block;
+  width: min(100%, 22rem);
+  margin: 8px 0;
+  border-radius: 8px;
+  background: #000;
+}
+
+textarea.transfer-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  font: inherit;
+  /* below 16 px the iPhone zooms into every field it focuses */
+  font-size: max(16px, 1rem);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+button.primary:disabled {
+  opacity: 0.45;
+}

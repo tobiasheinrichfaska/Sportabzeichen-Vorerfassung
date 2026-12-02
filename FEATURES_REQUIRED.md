@@ -18,7 +18,8 @@ Unchecked items are planned but not built yet (status 2026-11-10).
 - [x] **Hosted app installs to the home screen** and starts offline from its cache (MT-18)
 - [x] **Once opened with the right, it opens anywhere without a login** — no request with credentials while a copy is cached (`tests/build/sw.test.ts`, MT-19)
 - [x] **New version in the office arrives quietly** — „Neue Version bereit“, „Jetzt neu starten“ (MT-20); unterwegs „Mit Anmeldung aktualisieren“, refused → cached copy (MT-21)
-- [x] **„Übertragen“ and „Prüfungstag“ foreseen** as planned pages (MT-17)
+- [x] **„Prüfungstag“ foreseen** as a planned page (MT-17)
+- [x] **„Übertragen“:** a workbook or groups to another device as QR loop, text or file, received into a preview, merged only after the examiner's answers — doubles, removals, restores and another year are always questions (`transferView.test.ts`, MT-49)
 
 ## Measuring tools
 

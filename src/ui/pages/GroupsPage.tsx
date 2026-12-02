@@ -63,7 +63,8 @@ export function GroupsPage({ workbook, dispatch, group, chooseGroup }: BookProps
       leaving > 0
         ? `Gruppe „${groupName}“ löschen? ${leaving} ${leaving === 1 ? 'Kind ist' : 'Kinder sind'} nur in dieser Gruppe und ${leaving === 1 ? 'wird' : 'werden'} mit allen Werten gelöscht.`
         : `Gruppe „${groupName}“ löschen? Ihre Kinder bleiben in ihren anderen Gruppen.`;
-    if (window.confirm(question)) dispatch({ type: 'removeGroupWithChildren', groupId });
+    if (window.confirm(question))
+      dispatch({ type: 'removeGroupWithChildren', groupId, at: new Date().toISOString() });
   }
 
   return (

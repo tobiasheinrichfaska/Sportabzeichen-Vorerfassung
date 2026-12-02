@@ -33,11 +33,10 @@ oder mit Tester-Anmeldung erreichbar). Die Adresse nennt dir Tobias.
 ## MT-17: Geplante Seiten
 
 1. Rad: „Geräte“ drehen.
-   - „Übertragen“ und „Prüfungstag“ sind blasser als „Datei“.
-2. „Übertragen“ öffnen.
-   - „Diese Funktion ist vorgesehen und kommt noch.“ und ein Satz, was sie später tut.
-3. „Prüfungstag“ öffnen.
-   - Ebenso, mit der Beschreibung des Zusammenschlusses mehrerer Geräte.
+   - „Prüfungstag“ ist blasser als „Datei“ und „Übertragen“ (diese Seite gibt es seit MT-49).
+2. „Prüfungstag“ öffnen.
+   - „Diese Funktion ist vorgesehen und kommt noch.“ und die Beschreibung des Zusammenschlusses
+     mehrerer Geräte.
 
 ## MT-18: Im Büro installieren (iPhone/iPad)
 

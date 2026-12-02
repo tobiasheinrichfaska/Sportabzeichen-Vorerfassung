@@ -223,6 +223,20 @@ export interface Plan {
   exerciseId: string;
 }
 
+/** What a removal mark is about. */
+export type RemovalKind = 'athlete' | 'measurement' | 'group';
+
+/**
+ * Löschmarke: this child, measurement or group was removed here. Only used to offer the removal on
+ * another device when workbooks are merged (always as a question, never automatic).
+ */
+export interface Removal {
+  kind: RemovalKind;
+  id: string;
+  /** ISO date-time of the removal; empty where the caller gave none. */
+  at: string;
+}
+
 export interface Organisation {
   name: string;
   postalCode: string;
@@ -249,4 +263,6 @@ export interface Workbook {
   profileChoices: readonly ProfileChoice[];
   /** Exercises the children will do (added 2026-11-10; older files get an empty list). */
   plans: readonly Plan[];
+  /** Removal marks (added 2026-12; absent in older files, which load unchanged). */
+  removed?: readonly Removal[];
 }

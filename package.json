@@ -28,6 +28,8 @@
     "katalog:lokal": "node tools/katalog-lokal.ts"
   },
   "dependencies": {
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },

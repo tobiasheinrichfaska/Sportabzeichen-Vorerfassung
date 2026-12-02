@@ -48,7 +48,7 @@ export const SEITEN: Readonly<Record<SeitenId, Seite>> = {
   gruppe: { name: 'Gruppe' },
   datei: { name: 'Datei' },
   // Tobias 2026-11-10: foreseen, „diese Funktionen können aber vorerst leer bleiben“
-  uebertragen: { name: 'Übertragen', geplant: true },
+  uebertragen: { name: 'Übertragen' },
   pruefungstag: { name: 'Prüfungstag', geplant: true },
 };
 

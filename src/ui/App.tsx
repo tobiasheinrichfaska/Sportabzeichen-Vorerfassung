@@ -42,6 +42,7 @@ import { mergeCatalogs, unlockTables } from '../logic/tablesPackage';
 import { GroupsPage } from './pages/GroupsPage';
 import type { BookProps } from './pages/GroupSwitch';
 import { PlannedPage } from './pages/PlannedPage';
+import { TransferPage } from './pages/TransferPage';
 import { PossiblePage } from './pages/PossiblePage';
 import { PlanPage } from './pages/PlanPage';
 import { AssignPage, HeatPage } from './pages/HeatPages';
@@ -303,7 +304,14 @@ export function App() {
         onRestart={restart}
       />
     ),
-    uebertragen: () => <PlannedPage page="uebertragen" />,
+    uebertragen: () => (
+      <TransferPage
+        workbook={workbook}
+        catalogs={catalogs}
+        dispatch={dispatch}
+        onSaveFile={() => void save()}
+      />
+    ),
     pruefungstag: () => <PlannedPage page="pruefungstag" />,
   };
 

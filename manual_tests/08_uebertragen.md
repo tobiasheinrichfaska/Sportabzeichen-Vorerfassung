@@ -1,0 +1,86 @@
+# Übertragen zwischen Geräten (MT-49)
+
+Mit zwei echten Geräten prüfen, am besten **iPhone ↔ Android** und je einmal in beide Richtungen.
+Die Entwicklungsprüfung lief nur in Chromium mit einer Test-Kamera (siehe `CLAUDE.md`, „Übertragen“);
+**ob die Kamera von iPhone-Safari und aus dem Home-Bildschirm einen Code liest, ist offen.**
+
+## MT-49: Übertragen – QR, Text, Datei
+
+**Vorbedingungen:** zwei Geräte mit der App (Gerät A hat eine Gruppe mit mehreren Kindern und
+Messwerten, Gerät B ist leer). Erlaubnis für die Kamera erteilen, wenn gefragt. Beide Geräte
+mindestens 30 cm Abstand, Helligkeit des sendenden Bildschirms hoch.
+
+### Senden (Gerät A)
+
+1. Rad: „Geräte“ › „Übertragen“.
+   - Oben „Senden“ mit „Ganze Mappe“ und je Gruppe einem Knopf; darunter eine Zeile wie „Ganze
+     Mappe: 40 Kinder, 1 Gruppe, 120 Messwerte.“
+2. „QR-Codes zeigen“.
+   - Ein großer Code auf hellem Grund (auch im Dunkelmodus), darüber „1 von 3“; alle ~1,2 s der
+     nächste Code. „Pause“ hält an, „Weiter“ setzt fort, „◀ Zurück“ / „Vor ▶“ gehen einzeln.
+   - „Groß zeigen“ füllt den Bildschirm weiß; „Verkleinern“ geht zurück.
+3. Eine Gruppe antippen statt „Ganze Mappe“.
+   - Die Zeile nennt nur diese Gruppe; die Codes sind verschwunden und werden neu erzeugt.
+4. „Gröber (mehr Codes, leichter zu lesen)“, dann „QR-Codes zeigen“.
+   - Mehr Codes, jeder mit größeren Punkten – hilft bei schlecht lesbaren Bildschirmen.
+5. „Als Text kopieren“.
+   - „Text kopiert (… Zeichen)“. Geht das Kopieren nicht, erscheint ein Feld mit dem Text zum
+     Markieren und Kopieren.
+6. „Teilen“.
+   - iPhone: Teilen-Menü (Nachrichten, AirDrop, Dateien …); Android ebenso; sonst ein Download
+     `….uebertragung.txt`.
+
+### Empfangen (Gerät B)
+
+7. „QR scannen“, Kamera auf den Bildschirm von A halten.
+   - Kamera startet (Erlaubnis), Anzeige „1 von 3, es fehlen 2, 3“ wächst; ein Code, der im Bild
+     bleibt, zählt nur einmal. Reihenfolge ist egal.
+   - **Notieren:** wie lange es dauert, ob iPhone-Safari die Codes liest, ob „Gröber“ nötig ist.
+   - Nach dem letzten Teil geht die Kamera von selbst aus (kein grünes/oranges Kamerazeichen mehr).
+8. Fremden Code scannen (z. B. einen beliebigen QR-Code).
+   - Rot: „Das ist kein Code dieser Übertragung.“ – nichts wird übernommen.
+9. „Kamera aus“ tippen, während die Kamera läuft; die Seite wechseln, während sie läuft.
+   - Die Kamera ist aus (Kamerazeichen des Geräts erlischt). Die Zielvideo-Kamera lässt sich
+     danach wieder einschalten.
+10. Läuft „Zielvideo“ auf der Stoppuhr, dann „QR scannen“.
+    - Meldung, dass die Kamera für „Zielvideo“ benutzt wird – dort zuerst ausschalten.
+
+### Vorschau und Übernehmen
+
+11. Nach dem Empfang (QR, „Text einfügen“ + „Prüfen“ oder „Datei öffnen …“ mit einer
+    `.uebertragung.txt` oder einer gespeicherten Mappe) erscheint „Das kommt vom anderen Gerät“.
+    - „Neu: … Kinder, … Messwerte“ und „Schon vorhanden: …“.
+    - **Nichts** ist übernommen, bevor „Übernehmen“ getippt wird; „Verwerfen“ lässt alles, wie es war.
+12. Dublette: auf beiden Geräten dasselbe Kind (gleicher Vorname, Jahrgang, Geschlecht) getrennt
+    angelegt, dann übertragen.
+    - „Ist das dasselbe Kind?“ mit Angaben von dort und hier und „Dasselbe Kind“ / „Anderes Kind“.
+    - Ohne Antwort rot: „Noch nicht entschieden – gilt als anderes Kind“ und unten „Offene Fragen“.
+    - „Übernehmen“ ohne Antwort: das Kind steht danach doppelt. Mit „Dasselbe Kind“: ein Kind, die
+      Werte beider Geräte vereint.
+    - Unterscheiden sich Angaben (Klassen, Einwilligung, Schwimmnachweis), kommt je Angabe
+      „Wert von hier behalten“ / „Wert von dort nehmen“. Hier „Einwilligung liegt vor“, dort
+      „nicht vor“: nur Hinweis, sie bleibt.
+13. Gleich benannte Gruppe mit anderer Kennung.
+    - „Gruppe „…“ gibt es hier auch“ mit „Zusammenlegen“ / „Eigene Gruppe“ (Standard: eigene).
+14. Auf Gerät A einen Messwert oder ein Kind löschen (Wert war vorher auf beiden Geräten), dann
+    A → B übertragen.
+    - Auf B: „Auf dem anderen Gerät gelöscht – hier auch löschen?“ mit „Behalten“ (Standard) und
+      „Auch hier löschen“. **Ohne Antwort wird nie gelöscht.**
+15. Umgekehrt: auf B gelöscht, auf A noch da.
+    - „Hier gelöscht, dort noch vorhanden – wieder übernehmen?“, Standard „Gelöscht lassen“.
+16. Ein Gerät auf ein anderes Prüfungsjahr stellen (Datei › Prüfungsjahr), dann übertragen.
+    - Roter Hinweis mit Kästchen „Ja, die Mappen sind von verschiedenen Prüfungsjahren …“;
+      „Übernehmen“ ist grau, bis es angehakt ist.
+17. „Übernehmen“.
+    - „Übernommen“ mit Zahlen („+3 Kinder, +9 Messwerte …“) und „Jetzt in der Mappe …“. Oben
+      steht „Nicht als Datei gesichert“; „Als Datei speichern“ sichern.
+18. Dieselbe Übertragung noch einmal empfangen.
+    - „Neu: nichts“, „Schon vorhanden: …“, „Alles ist schon hier“.
+
+### Aufräumen
+
+19. Seite verlassen (anderes Rad) und Tab/App schließen.
+    - Keine Kamera, kein Wechsel der Codes im Hintergrund. Nach Neustart ist von der Übertragung
+      nichts mehr da außer dem, was übernommen wurde (Entwurf/Datei).
+20. Auf dem iPhone im Home-Bildschirm-Betrieb wiederholen (eigener Speicher, eigene Kamera-
+    Erlaubnis) und das Ergebnis notieren.

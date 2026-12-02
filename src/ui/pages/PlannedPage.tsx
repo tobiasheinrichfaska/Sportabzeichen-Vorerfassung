@@ -3,13 +3,6 @@
 // Funktionen können aber vorerst leer bleiben.“)
 
 const PLANNED = {
-  uebertragen: {
-    title: 'Übertragen',
-    text: [
-      'Hier wird die Gruppe mit allen Kindern und Werten an ein anderes Gerät übergeben – ohne Internet, z. B. über QR-Codes von Bildschirm zu Kamera.',
-      'Bis dahin: auf der Seite „Datei“ als Datei speichern und die Datei auf dem anderen Gerät öffnen.',
-    ],
-  },
   pruefungstag: {
     title: 'Prüfungstag',
     text: [

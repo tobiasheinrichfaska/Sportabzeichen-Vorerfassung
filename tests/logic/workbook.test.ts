@@ -96,7 +96,11 @@ describe('workbookReducer — classes, profile, manual decisions', () => {
   });
 
   it('removing a measurement removes the choice pointing at it', () => {
-    const state = workbookReducer(withData(), { type: 'removeMeasurement', measurementId: 'm1' });
+    const state = workbookReducer(withData(), {
+      type: 'removeMeasurement',
+      measurementId: 'm1',
+      at: '',
+    });
     expect(state.profileChoices).toEqual([]);
   });
 
@@ -118,9 +122,9 @@ describe('workbookReducer — classes, profile, manual decisions', () => {
   });
 
   it('removing an athlete removes their manual decisions and profile choices', () => {
-    const state = workbookReducer(withData(), { type: 'removeAthlete', athleteId: 'p2' });
+    const state = workbookReducer(withData(), { type: 'removeAthlete', athleteId: 'p2', at: '' });
     expect(state.manualAssessments).toEqual([]);
-    const other = workbookReducer(withData(), { type: 'removeAthlete', athleteId: 'p1' });
+    const other = workbookReducer(withData(), { type: 'removeAthlete', athleteId: 'p1', at: '' });
     expect(other.profileChoices).toEqual([]);
   });
 });
@@ -129,7 +133,7 @@ describe('workbookReducer', () => {
   it('never changes the previous state', () => {
     const before = withData();
     const snapshot = JSON.stringify(before);
-    workbookReducer(before, { type: 'removeAthlete', athleteId: 'p1' });
+    workbookReducer(before, { type: 'removeAthlete', athleteId: 'p1', at: '' });
     expect(JSON.stringify(before)).toBe(snapshot);
   });
 
@@ -155,7 +159,7 @@ describe('workbookReducer', () => {
   });
 
   it('removing an athlete removes their measurements and memberships', () => {
-    const state = workbookReducer(withData(), { type: 'removeAthlete', athleteId: 'p1' });
+    const state = workbookReducer(withData(), { type: 'removeAthlete', athleteId: 'p1', at: '' });
     expect(state.athletes.map((entry) => entry.id)).toEqual(['p2']);
     expect(state.groups[0]?.athleteIds).toEqual(['p2']);
     expect(state.measurements.map((m) => m.id)).toEqual(['m2']);
@@ -201,7 +205,7 @@ describe('workbookReducer', () => {
       name: 'Klasse 3c',
       athleteIds: [],
     });
-    state = workbookReducer(state, { type: 'removeGroup', groupId: 'g2' });
+    state = workbookReducer(state, { type: 'removeGroup', groupId: 'g2', at: '' });
     expect(state.groups.map((g) => g.id)).toEqual(['g1']);
     expect(state.athletes).toHaveLength(2);
   });
@@ -211,7 +215,7 @@ describe('workbookReducer', () => {
       type: 'addMeasurement',
       measurement: { id: 'm3', athleteId: 'p1', exerciseId: 'sprint', value: 60 },
     });
-    state = workbookReducer(state, { type: 'removeMeasurement', measurementId: 'm1' });
+    state = workbookReducer(state, { type: 'removeMeasurement', measurementId: 'm1', at: '' });
     expect(state.measurements.map((m) => m.id)).toEqual(['m2', 'm3']);
   });
 
