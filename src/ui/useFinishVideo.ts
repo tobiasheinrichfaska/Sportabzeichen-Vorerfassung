@@ -11,25 +11,12 @@ import {
   stopRecording,
   type FinishVideo,
 } from '../logic/finishVideo';
+import { cameraError } from '../io/cameraErrors';
+import { cameraBusyMessage, claimCamera } from '../io/cameraClaim';
 
 /** Pictures are taken at most this wide – enough to see the line, small in memory (~25 KB). */
 const PICTURE_WIDTH = 480;
 const JPEG_QUALITY = 0.7;
-
-/** What the browser's refusal means for the examiner (DOMException names). */
-const CAMERA_ERRORS: Readonly<Record<string, string>> = {
-  NotAllowedError:
-    'Die Kamera ist für diese Seite nicht erlaubt – in den Einstellungen des Browsers freigeben.',
-  SecurityError: 'Die Kamera ist für diese Seite nicht erlaubt.',
-  NotFoundError: 'Keine Kamera gefunden.',
-  OverconstrainedError: 'Keine passende Kamera gefunden.',
-  NotReadableError: 'Die Kamera wird gerade von einer anderen App benutzt.',
-};
-
-function cameraError(error: unknown): string {
-  const name = error instanceof Error ? error.name : '';
-  return CAMERA_ERRORS[name] ?? `Die Kamera ließ sich nicht starten (${name || String(error)}).`;
-}
 
 export interface FinishVideoControl {
   readonly on: boolean;
@@ -59,6 +46,12 @@ export function useFinishVideo(): FinishVideoControl {
   const [video, setVideo] = useState<FinishVideo<Blob>>(current.current);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  /** One camera at a time: the claim held while the camera runs (the QR scanner asks for it too). */
+  const releaseRef = useRef<(() => void) | null>(null);
+  const releaseCamera = useCallback(() => {
+    releaseRef.current?.();
+    releaseRef.current = null;
+  }, []);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
 
@@ -73,11 +66,12 @@ export function useFinishVideo(): FinishVideoControl {
     (message: string) => {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+      releaseCamera();
       setStream(null);
       update(stopRecording(current.current));
       setError(message);
     },
-    [update],
+    [update, releaseCamera],
   );
 
   // the frame loop while the camera runs: an element of its own, so no page has to show it
@@ -140,9 +134,10 @@ export function useFinishVideo(): FinishVideoControl {
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    releaseCamera();
     setStream(null);
     update(stopRecording(current.current));
-  }, [update]);
+  }, [update, releaseCamera]);
 
   const start = useCallback(() => {
     setError('');
@@ -150,6 +145,12 @@ export function useFinishVideo(): FinishVideoControl {
       setError('Dieser Browser gibt hier keine Kamera frei (nur über https oder als Datei).');
       return;
     }
+    const claim = claimCamera('Zielvideo');
+    if (!claim.ok) {
+      setError(cameraBusyMessage(claim.busyWith));
+      return;
+    }
+    releaseRef.current = claim.release;
     setStarting(true);
     navigator.mediaDevices
       .getUserMedia({
@@ -174,12 +175,21 @@ export function useFinishVideo(): FinishVideoControl {
         });
         setStream(camera);
       })
-      .catch((reason: unknown) => setError(cameraError(reason)))
+      .catch((reason: unknown) => {
+        releaseCamera();
+        setError(cameraError(reason));
+      })
       .finally(() => setStarting(false));
-  }, [giveUp]);
+  }, [giveUp, releaseCamera]);
 
   // leaving the app: the camera goes off
-  useEffect(() => () => streamRef.current?.getTracks().forEach((track) => track.stop()), []);
+  useEffect(
+    () => () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      releaseRef.current?.();
+    },
+    [],
+  );
 
   const mark = useCallback(
     (finishIndex: number, pressAt: number, pressElapsed: number) => {

@@ -421,6 +421,17 @@ Stopp Druck stellen?“ – proposal (pictures only in memory, ~2 s before to 1 
   - Chromium's fake camera gives `captureTime`: 14/14 on both builds; without frame callbacks
     (`klick-zielvideo.mjs dist ohne-aufnahmezeit`) 13/13.
 
+### Transfer layer (QR / text, 2026-12-02; pages follow in another package)
+
+- `src/logic/transfer.ts`: wire form (tables, row numbers instead of ids; unknown top-level fields
+  travel in `x`), frames (header: version, flags, session, index/count, payload CRC-32, frame CRC-32),
+  `packWorkbook` / `packText`, `addChunk` / `progress` / `finishTransfer` / `readTransferText`
+  (any order, duplicates ignored, other session refused, read back through `parseWorkbook`).
+  `src/logic/qr.ts` (qrcode-generator, MIT), `src/io/qrScan.ts` (BarcodeDetector, else jsQR,
+  Apache-2.0), `src/io/compress.ts` (deflate-raw, flag in the header), `src/io/cameraClaim.ts`
+  (one camera: Zielvideo or scanner), `src/io/cameraErrors.ts`. Class of 20 × 6 values: 6 QR codes
+  compressed, 20 uncompressed (640-character frames). Bundle +157 kB once the libraries are used.
+
 ### Navigation (Reibräder from TKD-Trainerbuch, 2026-11-10)
 
 - Copied from `private/TKD-Trainerbuch` at `30a6e35` with its **German identifiers kept**, so the
