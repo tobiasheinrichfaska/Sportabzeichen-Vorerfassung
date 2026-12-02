@@ -75,7 +75,9 @@ export default defineConfig(({ mode }) => {
       __TESTER_INVITE__: JSON.stringify(profile.testerInvite || ''),
       // Every catalog year (public structure + local limits); a broken package stops the build
       __CATALOGS__: JSON.stringify(
-        loadCatalogs(fileURLToPath(new URL('./catalog', import.meta.url))),
+        loadCatalogs(fileURLToPath(new URL('./catalog', import.meta.url)), {
+          localTables: profile.localTables,
+        }),
       ),
     },
     build: {

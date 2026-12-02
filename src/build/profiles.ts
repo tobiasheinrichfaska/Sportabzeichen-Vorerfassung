@@ -17,6 +17,11 @@ export interface BuildProfile {
    * Testumgebung) makes a one-time invitation there. Only a test build carries it, never a live one.
    */
   readonly testerInvite: string | false;
+  /**
+   * The DOSB/DBS tables, texts and pictures of `catalog/local/` go into the build. The live build
+   * never takes them (rights of DOSB/DBS, clarified first), even where the folder exists.
+   */
+  readonly localTables: boolean;
 }
 
 export const BUILD_PROFILES = {
@@ -27,6 +32,7 @@ export const BUILD_PROFILES = {
     hosted: false,
     stage: 'file',
     testerInvite: false,
+    localTables: true,
   },
   hosted: {
     outDir: 'dist-hosted',
@@ -35,11 +41,25 @@ export const BUILD_PROFILES = {
     hosted: true,
     stage: 'test',
     testerInvite: '/_zugang/einladen',
+    localTables: true,
+  },
+  // Public version (published from branch `main`): as hosted, but without the tester invitation
+  // and without the local tables.
+  live: {
+    outDir: 'dist-live',
+    publicDir: 'hosted-public',
+    csp: { serviceWorker: true, manifest: true },
+    hosted: true,
+    stage: 'live',
+    testerInvite: false,
+    localTables: false,
   },
 } as const satisfies Record<string, BuildProfile>;
 
 export function profileFor(mode: string): BuildProfile {
-  return mode === 'hosted' ? BUILD_PROFILES.hosted : BUILD_PROFILES.file;
+  if (mode === 'hosted') return BUILD_PROFILES.hosted;
+  if (mode === 'live') return BUILD_PROFILES.live;
+  return BUILD_PROFILES.file;
 }
 
 /** Tags the hosted page needs in its head: manifest (sent with the login), home-screen name, icon. */

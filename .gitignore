@@ -2,6 +2,7 @@
 node_modules/
 dist/
 dist-hosted/
+dist-live/
 coverage/
 
 # Upload tool: tester list and generated access files of the hosted app (private/Auslieferung)

@@ -68,6 +68,25 @@ describe('withCsp', () => {
     }
   });
 
+  it('the live build is hosted like the test one, without invitation, tables and network', () => {
+    expect(profileFor('live')).toBe(BUILD_PROFILES.live);
+    expect(BUILD_PROFILES.live).toMatchObject({
+      stage: 'live',
+      hosted: true,
+      testerInvite: false,
+      localTables: false,
+      outDir: 'dist-live',
+    });
+    expect(BUILD_PROFILES.live.csp).toEqual(BUILD_PROFILES.hosted.csp);
+    expect(cspFor([], [], BUILD_PROFILES.live.csp)).toContain("connect-src 'none'");
+    expect(BUILD_PROFILES.live.outDir).not.toBe(BUILD_PROFILES.hosted.outDir);
+    // nothing but the live profile may leave the tables out, and it is the only one that must
+    for (const [name, profile] of Object.entries(BUILD_PROFILES)) {
+      const p: BuildProfile = profile;
+      if (p.stage === 'live') expect(p.localTables, name).toBe(false);
+    }
+  });
+
   it.each([
     ['an external script', '<script src="https://example.org/x.js"></script>'],
     ['an external stylesheet', '<link rel="stylesheet" href="x.css" /><script>1</script>'],
