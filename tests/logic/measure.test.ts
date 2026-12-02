@@ -127,3 +127,43 @@ describe('level input and prototype keys', () => {
     },
   );
 });
+
+describe('range of values', () => {
+  it.each([
+    ['minSec', '0:00'],
+    ['minSec', '0,00'],
+    ['secTenth', '0'],
+    ['secTenth', '0,0'],
+  ] as const)('a time of zero is refused: %s %s', (kind, input) => {
+    expect(parseMeasure(kind, input).ok).toBe(false);
+  });
+
+  it('a time of zero never fits, a count of zero does', () => {
+    expect(fitsMeasure('minSec', 0)).toBe(false);
+    expect(fitsMeasure('secTenth', 0)).toBe(false);
+    expect(fitsMeasure('count', 0)).toBe(true);
+    expect(fitsMeasure('minSec', 1)).toBe(true);
+    expect(parseMeasure('secTenth', '0,1').ok).toBe(true);
+  });
+
+  it.each(['count', 'points', 'meterCm', 'secTenth', 'minSec'] as const)(
+    'refuses absurdly large input for %s',
+    (kind) => {
+      const huge = kind === 'minSec' ? '99999999999999999999,00' : '99999999999999999999999';
+      expect(parseMeasure(kind, huge).ok).toBe(false);
+    },
+  );
+
+  it('refuses stored values that are unsafe or beyond the ceiling', () => {
+    expect(fitsMeasure('count', 1e23)).toBe(false);
+    expect(fitsMeasure('count', Number.MAX_SAFE_INTEGER)).toBe(false);
+    expect(fitsMeasure('count', 10_000_000)).toBe(true);
+    expect(fitsMeasure('count', 10_000_001)).toBe(false);
+  });
+
+  it('real values are accepted', () => {
+    expect(value('minSec', '75:00')).toBe(4500);
+    expect(value('meterCm', '95,50')).toBe(9550);
+    expect(value('count', '300')).toBe(300);
+  });
+});

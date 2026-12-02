@@ -15,6 +15,17 @@ const LEVEL_INPUT: Readonly<Record<string, Level>> = {
 
 const LEVEL_SHORT: Readonly<Record<Level, string>> = { bronze: 'B', silver: 'S', gold: 'G' };
 
+/** Generous ceiling in stored units (≈ 115 days in seconds, 100 km in cm): real values never reach it. */
+export const MAX_STORED_VALUE = 10_000_000;
+
+const TIME_KINDS: ReadonlySet<MeasureKindId> = new Set<MeasureKindId>(['minSec', 'secTenth']);
+
+/** Checks the range of a parsed number: safe, below the ceiling, and a time of at least one unit. */
+function inRange(kind: MeasureKindId, value: number): boolean {
+  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_STORED_VALUE) return false;
+  return !TIME_KINDS.has(kind) || value >= 1;
+}
+
 function fail(error: string): ParseResult {
   return { ok: false, error };
 }
@@ -73,7 +84,13 @@ const PARSERS: Readonly<Record<MeasureKindId, (text: string) => ParseResult>> = 
 export function parseMeasure(kind: MeasureKindId, input: string): ParseResult {
   const text = input.trim();
   if (text === '') return fail('Bitte einen Wert eingeben.');
-  return PARSERS[kind](text);
+  const parsed = PARSERS[kind](text);
+  if (!parsed.ok || typeof parsed.value !== 'number' || inRange(kind, parsed.value)) return parsed;
+  return fail(
+    TIME_KINDS.has(kind) && parsed.value < 1
+      ? 'Eine Zeit muss größer als null sein.'
+      : 'Der Wert ist zu groß.',
+  );
 }
 
 function pad2(value: number): string {
@@ -106,5 +123,5 @@ export function formatMeasure(kind: MeasureKindId, value: MeasuredValue): string
 /** True if the stored value has the shape the measure kind expects. */
 export function fitsMeasure(kind: MeasureKindId, value: unknown): value is MeasuredValue {
   if (kind === 'level') return typeof value === 'string' && Object.hasOwn(LEVEL_SHORT, value);
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  return typeof value === 'number' && inRange(kind, value);
 }

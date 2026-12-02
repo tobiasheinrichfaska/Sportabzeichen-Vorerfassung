@@ -131,6 +131,12 @@ describe('heatResults', () => {
     expect(heatResults(one, sprint, { finishes: [], stopped: null })).toEqual([]);
   });
 
+  it('a stopped time that cuts off to zero is no result', () => {
+    const one = newHeat('sprint', ['a']);
+    expect(heatResults(one, sprint, stopped(60))).toEqual([]);
+    expect(heatResults(one, sprint, stopped(100))).toHaveLength(1);
+  });
+
   it('several: finishes in order, in card notation, assigned or open', () => {
     const heat = heatReducer(newHeat('run-endurance', ['a', 'b', 'c']), {
       type: 'assign',
