@@ -69,6 +69,16 @@ export function clampBpm(bpm: number): number {
   return Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)));
 }
 
+/**
+ * What is typed into the BPM field: a whole number inside the range, otherwise null — an empty or
+ * half-typed value („9“ on the way to „90“) stays a draft instead of becoming the minimum.
+ */
+export function readBpmInput(text: string): number | null {
+  if (!/^\d{1,3}$/.test(text)) return null;
+  const bpm = Number(text);
+  return bpm >= MIN_BPM && bpm <= MAX_BPM ? bpm : null;
+}
+
 export function beatInterval(bpm: number): number {
   return 60 / clampBpm(bpm);
 }

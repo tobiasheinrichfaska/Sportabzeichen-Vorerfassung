@@ -5,7 +5,7 @@
 // One exercise, the people of this run, and their results until they are saved as measurements.
 import { stationTools } from './capture.ts';
 import { metronomePresetFor } from './metronome.ts';
-import { readingParts } from './stopwatch.ts';
+import { elapsedAs, readingParts } from './stopwatch.ts';
 import type { Exercise } from './types.ts';
 
 /** What the run is measured with. */
@@ -210,7 +210,7 @@ export function heatResults(
     const kind = exercise.measure;
     const only = heat.athleteIds.length === 1 ? (heat.athleteIds[0] ?? null) : null;
     if (clock.finishes.length === 0) {
-      return only && clock.stopped !== null && clock.stopped > 0
+      return only && clock.stopped !== null && elapsedAs(kind, clock.stopped) >= 1
         ? [result('stop', only, readingParts(kind, clock.stopped).card)]
         : [];
     }

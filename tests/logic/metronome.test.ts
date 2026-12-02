@@ -6,6 +6,7 @@ import {
   beatLabel,
   beatsInWindow,
   clampBpm,
+  readBpmInput,
   GROUP_SPREAD_S,
   REALIGN_THRESHOLD_S,
   alignToGroup,
@@ -241,4 +242,19 @@ describe('confirmedShift (Tobias 2026-11-18: „zwei Gruppen von Treffern mit re
     expect(confirmedShift(mark(10, 0.7), mark(14.5, 0.8), 60, pattern)).toBe(false);
     expect(confirmedShift(mark(10, 0.7), mark(14, 0.8), 60, pattern)).toBe(true);
   });
+});
+
+describe('readBpmInput', () => {
+  it('takes whole numbers inside the range', () => {
+    expect(readBpmInput('90')).toBe(90);
+    expect(readBpmInput('20')).toBe(MIN_BPM);
+    expect(readBpmInput('240')).toBe(MAX_BPM);
+  });
+
+  it.each(['', '9', '19', '241', '1000', '9.5', '-5', 'x'])(
+    'leaves %j a draft (null) instead of jumping to the minimum',
+    (text) => {
+      expect(readBpmInput(text)).toBeNull();
+    },
+  );
 });

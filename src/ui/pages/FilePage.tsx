@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { readYearInput } from '../../logic/age';
 import { GROUPS, TRACKS } from '../../logic/reference';
 import type { Catalog, Workbook } from '../../logic/types';
 import type { WorkbookAction } from '../../logic/workbook';
@@ -47,6 +49,8 @@ export function FilePage({
   persistence: 'granted' | 'denied' | 'unsupported' | 'asking';
   lastSaved: string | null;
 }) {
+  // what is being typed into the exam year: the stored year changes only with four digits
+  const [yearDraft, setYearDraft] = useState<string | null>(null);
   const { organisation } = workbook;
   const setOrganisation = (patch: Partial<Workbook['organisation']>) =>
     dispatch({ type: 'setOrganisation', organisation: { ...organisation, ...patch } });
@@ -94,9 +98,21 @@ export function FilePage({
           <label>
             Prüfungsjahr
             <input
-              type="number"
-              value={workbook.year}
-              onChange={(event) => dispatch({ type: 'setYear', year: Number(event.target.value) })}
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="JJJJ"
+              value={yearDraft ?? String(workbook.year)}
+              onChange={(event) => {
+                // the stored year changes only with a complete year; until then it is a draft
+                const text = event.target.value.replace(/\D/g, '');
+                const year = readYearInput(text);
+                if (year === null) setYearDraft(text);
+                else {
+                  setYearDraft(null);
+                  if (year !== workbook.year) dispatch({ type: 'setYear', year });
+                }
+              }}
+              onBlur={() => setYearDraft(null)}
             />
           </label>
           <label>
