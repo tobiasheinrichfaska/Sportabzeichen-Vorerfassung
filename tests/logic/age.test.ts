@@ -1,4 +1,4 @@
-import { ageInYear, isIsoDate } from '../../src/logic/age';
+import { ageInYear, readYearInput, isIsoDate } from '../../src/logic/age';
 
 describe('ageInYear', () => {
   it('is the age reached in the calendar year — the birth year is all it needs', () => {
@@ -16,6 +16,20 @@ describe('isIsoDate', () => {
     'refuses %s',
     (text) => {
       expect(isIsoDate(text)).toBe(false);
+    },
+  );
+});
+
+describe('readYearInput', () => {
+  it('takes exactly four digits inside the range', () => {
+    expect(readYearInput('2027')).toBe(2027);
+    expect(readYearInput('1900')).toBe(1900);
+  });
+
+  it.each(['', '2', '20', '202', '20270', '1899', '2201', 'abcd', '20 7'])(
+    'leaves %j a draft (null), never a year like 2 or 0',
+    (text) => {
+      expect(readYearInput(text)).toBeNull();
     },
   );
 });

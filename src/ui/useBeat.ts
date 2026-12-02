@@ -61,6 +61,10 @@ export function useBeat(pattern: readonly string[]) {
   const used = useRef(-Infinity);
   // the hit before (no hit since), to confirm a shift with a second one
   const previous = useRef<HitMark | null>(null);
+  // the page is on screen; the newest start (a slower earlier one must not win); the flash timer
+  const mounted = useRef(true);
+  const startToken = useRef(0);
+  const flashTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const audio = context.current;
@@ -96,13 +100,15 @@ export function useBeat(pattern: readonly string[]) {
         if (due) {
           setBeat(due);
           setFlash(true);
-          window.setTimeout(() => setFlash(false), 120);
+          window.clearTimeout(flashTimer.current);
+          flashTimer.current = window.setTimeout(() => setFlash(false), 120);
         }
       }
       frame = requestAnimationFrame(show);
     });
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(flashTimer.current);
       cancelAnimationFrame(frame);
       for (const { oscillator, time } of queued) {
         if (time <= audio.currentTime) continue;
@@ -116,27 +122,34 @@ export function useBeat(pattern: readonly string[]) {
   }, [run, pattern]);
 
   // the audio device is given back when the page of the beat is left
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      startToken.current += 1;
       void context.current?.close().catch(() => undefined);
       context.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   /** Started by a plain tap: touch browsers only allow audio after a completed tap. */
   async function start(bpm: number) {
+    if (!mounted.current) return;
+    const token = ++startToken.current;
     try {
-      context.current ??= new AudioContext();
-      await context.current.resume();
+      const audio = (context.current ??= new AudioContext());
+      await audio.resume();
+      // left the page, stopped or started again while waiting: this start is void
+      if (!mounted.current || token !== startToken.current) return;
       setBeat(null);
       setError('');
       counts.current = [];
       used.current = -Infinity;
       previous.current = null;
-      setRun({ start: context.current.currentTime + 0.05, bpm });
+      setRun({ start: audio.currentTime + 0.05, bpm });
     } catch (reason) {
-      setError(`Ton nicht verfügbar: ${String(reason)}`);
+      if (mounted.current && token === startToken.current)
+        setError(`Ton nicht verfügbar: ${String(reason)}`);
     }
   }
 
@@ -147,7 +160,10 @@ export function useBeat(pattern: readonly string[]) {
     flash,
     error,
     start,
-    stop: () => setRun(null),
+    stop: () => {
+      startToken.current += 1; // a start still waiting for the audio device must not run on
+      setRun(null);
+    },
     /** Runs on from a new beat 0 (the beat count starts again there). */
     realign: (start: number) => setRun((current) => (current ? { ...current, start } : current)),
     /**

@@ -6,6 +6,7 @@ import {
   MIN_BPM,
   beatLabel,
   clampBpm,
+  readBpmInput,
   completedRepetitions,
 } from '../logic/metronome';
 import { useBeat } from './useBeat';
@@ -33,6 +34,8 @@ export function Metronome({
   const preset = METRONOME_PRESETS.find((entry) => entry.id === presetId) ?? METRONOME_PRESETS[0];
   const pattern = preset ? preset.pattern : NO_PATTERN;
   const [bpm, setBpmValue] = useState(preset?.bpm ?? 60);
+  // what is being typed: the tempo changes only with a complete number inside the range
+  const [bpmDraft, setBpmDraft] = useState<string | null>(null);
   const { running, beat, flash, error, start, stop } = useBeat(pattern);
   // the repetitions at „Ende“, corrected by the examiner where the last one was not clean
   const [result, setResult] = useState<number | null>(null);
@@ -42,9 +45,10 @@ export function Metronome({
   const repetitions = completedRepetitions(pattern, beats);
 
   function setBpm(update: (value: number) => number) {
-    const next = clampBpm(update(bpm));
-    setBpmValue(next);
-    if (running) void start(next);
+    // a running beat keeps its tempo: changing it restarts the run and loses the count (Curl-Up)
+    if (running) return;
+    setBpmValue(clampBpm(update(bpm)));
+    setBpmDraft(null);
   }
 
   async function toggle() {
@@ -62,6 +66,7 @@ export function Metronome({
     if (!next) return;
     setPresetId(next.id);
     setBpmValue(next.bpm);
+    setBpmDraft(null);
     setResult(null);
     stop();
   }
@@ -86,22 +91,35 @@ export function Metronome({
         <label>
           Schläge pro Minute
           <span className="bpm">
-            <button type="button" onClick={() => setBpm((value) => value - 1)}>
+            <button type="button" disabled={running} onClick={() => setBpm((value) => value - 1)}>
               −
             </button>
             <input
-              type="number"
-              min={MIN_BPM}
-              max={MAX_BPM}
-              value={bpm}
-              onChange={(event) => setBpm(() => Number(event.target.value))}
+              inputMode="numeric"
+              maxLength={3}
+              aria-label={`Schläge pro Minute (${MIN_BPM}–${MAX_BPM})`}
+              disabled={running}
+              value={bpmDraft ?? String(bpm)}
+              onChange={(event) => {
+                const text = event.target.value.replace(/\D/g, '');
+                const typed = readBpmInput(text);
+                if (typed === null) setBpmDraft(text);
+                else {
+                  setBpmDraft(null);
+                  setBpmValue(typed);
+                }
+              }}
+              onBlur={() => setBpmDraft(null)}
             />
-            <button type="button" onClick={() => setBpm((value) => value + 1)}>
+            <button type="button" disabled={running} onClick={() => setBpm((value) => value + 1)}>
               +
             </button>
           </span>
         </label>
       </div>
+      {running && (
+        <p className="muted">Der Takt läuft – das Tempo lässt sich erst nach „Ende“ ändern.</p>
+      )}
       <div className={flash ? 'beat on' : 'beat'} aria-live="off">
         {beat ? beatLabel(pattern, beat.index) || beats : '–'}
       </div>
