@@ -17,3 +17,17 @@ export function isIsoDate(text: string): boolean {
 export function ageInYear(birthYear: number, year: number): number {
   return year - birthYear;
 }
+
+/** Exam years the app accepts (the same range the saved file is checked against). */
+export const MIN_EXAM_YEAR = 1900;
+export const MAX_EXAM_YEAR = 2200;
+
+/**
+ * What is typed into the exam-year field: a year only with exactly four digits inside the range,
+ * otherwise null — the field keeps the text as a draft and the stored year stays as it was.
+ */
+export function readYearInput(text: string): number | null {
+  if (!/^\d{4}$/.test(text)) return null;
+  const year = Number(text);
+  return year >= MIN_EXAM_YEAR && year <= MAX_EXAM_YEAR ? year : null;
+}
