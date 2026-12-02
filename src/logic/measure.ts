@@ -52,7 +52,9 @@ function parseWhole(text: string): ParseResult {
 }
 
 function parseLevel(text: string): ParseResult {
-  const level = LEVEL_INPUT[text.toLowerCase()];
+  const key = text.toLowerCase();
+  // own keys only: „constructor“ or „toString“ must not find the prototype's members
+  const level = Object.hasOwn(LEVEL_INPUT, key) ? LEVEL_INPUT[key] : undefined;
   return level ? { ok: true, value: level } : fail('Bitte B, S oder G eingeben.');
 }
 
@@ -103,6 +105,6 @@ export function formatMeasure(kind: MeasureKindId, value: MeasuredValue): string
 
 /** True if the stored value has the shape the measure kind expects. */
 export function fitsMeasure(kind: MeasureKindId, value: unknown): value is MeasuredValue {
-  if (kind === 'level') return typeof value === 'string' && value in LEVEL_SHORT;
+  if (kind === 'level') return typeof value === 'string' && Object.hasOwn(LEVEL_SHORT, value);
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }

@@ -117,3 +117,13 @@ describe('fitsMeasure', () => {
     expect(fitsMeasure('points', 'gold')).toBe(false);
   });
 });
+
+describe('level input and prototype keys', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])(
+    'refuses %s as a level',
+    (word) => {
+      expect(parseMeasure('level', word).ok).toBe(false);
+      expect(fitsMeasure('level', word)).toBe(false);
+    },
+  );
+});
