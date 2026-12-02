@@ -170,7 +170,11 @@ describe('groups', () => {
       measurement: { id: 'm1', athleteId: 'k1', exerciseId: 'sprint', value: 70 },
     });
     expect(onlyInGroup(state, 'g1').map((a) => a.id)).toEqual(['k3', 'k1']);
-    const after = workbookReducer(state, { type: 'removeGroupWithChildren', groupId: 'g1' });
+    const after = workbookReducer(state, {
+      type: 'removeGroupWithChildren',
+      groupId: 'g1',
+      at: '',
+    });
     expect(after.groups.map((g) => g.id)).toEqual(['g2']);
     // Ben stays: he is in the AG too
     expect(after.athletes.map((a) => a.id)).toEqual(['k2']);
@@ -178,7 +182,7 @@ describe('groups', () => {
   });
 
   it('children in no group are found (older files)', () => {
-    const state = workbookReducer(book(), { type: 'removeGroup', groupId: 'g1' });
+    const state = workbookReducer(book(), { type: 'removeGroup', groupId: 'g1', at: '' });
     expect(childrenWithoutGroup(state).map((a) => a.id)).toEqual(['k3', 'k1']);
   });
 

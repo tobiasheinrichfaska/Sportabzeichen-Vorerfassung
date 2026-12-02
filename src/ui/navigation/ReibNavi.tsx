@@ -416,7 +416,7 @@ function Wischflaeche({
 /** The target scrolls sideways itself, is a field to type in or a tool pad: its own gesture. */
 function eigeneGeste(ziel: EventTarget, bis: Element): boolean {
   for (let el = ziel instanceof Element ? ziel : null; el && el !== bis; el = el.parentElement) {
-    if (el.matches('input, textarea, select, canvas, video, .counter-pad, .big-button'))
+    if (el.matches('input, textarea, select, canvas, video, .qr-loop, .counter-pad, .big-button'))
       return true;
     // the page's own scroll box scrolls up and down only
     if (el.hasAttribute('data-seitenscroll')) continue;

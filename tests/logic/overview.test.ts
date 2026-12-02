@@ -195,7 +195,7 @@ describe('plans (Tobias 2026-11-10: „auswählen, dass die Übung von dem Kind 
     expect(
       workbookReducer(state, { type: 'togglePlan', athleteId: 'zz', exerciseId: 'sprint' }),
     ).toBe(state);
-    state = workbookReducer(state, { type: 'removeAthlete', athleteId: 'p1' });
+    state = workbookReducer(state, { type: 'removeAthlete', athleteId: 'p1', at: '' });
     expect(state.plans).toEqual([]);
     const twice = workbookReducer(
       workbookReducer(book, { type: 'togglePlan', athleteId: 'p1', exerciseId: 'sprint' }),

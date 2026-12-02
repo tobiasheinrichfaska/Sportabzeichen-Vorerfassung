@@ -527,3 +527,15 @@ export function applyMerge(
   const { workbook, errors } = run(local, plan.eingehend, decisions);
   return errors.length > 0 ? { ok: false, errors } : { ok: true, workbook };
 }
+
+/**
+ * The plan as it looks under the decisions made so far: a child said to be „dasselbe Kind“ now
+ * shows its field conflicts. Nothing is changed, errors of wrong decisions are left to `applyMerge`.
+ */
+export function previewMerge(
+  local: Workbook,
+  plan: MergePlan,
+  decisions: MergeDecisions,
+): MergePlan {
+  return { eingehend: plan.eingehend, ...run(local, plan.eingehend, decisions).plan };
+}

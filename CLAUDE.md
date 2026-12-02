@@ -53,7 +53,7 @@ außerhalb des Büronetzes aufgerufen werden können soll, ohne ein Login zu erf
   since 2026-11-18 · Planen, see below),
   Übungen (Aufbau · Möglich · Klassen), Abnahme (Stoppuhr · Erfassen · Zähler), Werkzeuge (Zähler ·
   Stoppuhr · Metronom), Ergebnis (Je Kind · Gruppe · Erfassen), Geräte (Datei · Übertragen ·
-  Prüfungstag). „Übertragen“ and „Prüfungstag“ are planned pages with a description only.
+  Prüfungstag). „Prüfungstag“ is a planned page with a description only; „Übertragen“ is built (2026-12, see „Übertragen“ below).
 - **Children:** first name + birth year (Jahrgangsprinzip: age = exam year − birth year); the sex
   is needed too, because every table has w/m columns.
 
@@ -61,7 +61,7 @@ außerhalb des Büronetzes aufgerufen werden können soll, ohne ein Login zu erf
 children and groups (`60ce27d`) · 3 limits (model change (a), subclasses, converter with the
 official corrections) and „Möglich“ + 4 „Erfassen“, „Je Kind“, „Gruppe“ (`f6cf677`, uploaded with
 the tables — Tobias needed „zeitnah eine erste App zum Installieren, damit ich das Gerät
-freischalten kann“) · 5 „Aufbau“ (see below). Planned and empty: „Übertragen“, „Prüfungstag“.
+freischalten kann“) · 5 „Aufbau“ (see below). Planned and empty: „Prüfungstag“ („Übertragen“ since 2026-12).
 
 ### Exercise setup „Aufbau“ (phase 5, 2026-11-10)
 
@@ -140,7 +140,7 @@ möchte ich live mit 4 Kindern testen und erfassen.“
 ### Merging two workbooks (2026-12, logic only)
 
 Tobias: „NIE automatisch verschmelzen, immer nachfragen; nichts geht verloren“; removals „fragen wie
-bei Dubletten“. UI-free, no page yet (the „Übertragen“ page is to use it).
+bei Dubletten“. UI-free; the page „Übertragen“ uses it (see below).
 
 - `src/logic/merge.ts`: `planMerge(local, incoming)` → `MergePlan` (`neu`, `gleich`, `konflikte`,
   `kandidaten`, `loeschvorschlaege`, `wiederherstellungen`, `warnungen`, plus `eingehend`);
@@ -157,14 +157,60 @@ localId`) rewrites the id in measurements, groups, plans, profile choices and ma
   another exam year needs `jahrBestaetigt`; references to missing children are refused and named.
 - **Removal marks:** `Workbook.removed?: {kind: 'athlete'|'measurement'|'group', id, at}[]` (file format
   stays 2, old files load unchanged, checked in `fileFormat.ts`, written by `removal.ts` helpers used
-  by the reducer; actions take an optional `at`, the UI passes the time). A mark of the other device
+  by the reducer; actions take `at` — required since the page „Übertragen“ — and the UI passes the time). A mark of the other device
   for something still here is a `loeschvorschlag` (`decisions.loeschen['<kind>:<id>'] = true` removes,
   with the usual cascade); something removed here that the other device still has is a
   `wiederherstellung` (stays removed unless `decisions.wiederherstellen`). Marks for things already
   gone here are taken over so a third device learns of them.
 - Known edges: a class taken over from the other side that a local measurement still points to is
   dropped from that measurement (value kept, warning); group membership removals are not marked (members
-  are united); no user interface yet.
+  are united); the interface is the page „Übertragen“ below.
+
+### Übertragen (page „Geräte › Übertragen“, 2026-12)
+
+Tobias: QR right away, the text way as the base, **always ask** on doubles and removals, never
+automatically. UI only renders; the rules stay in `src/logic/` (`transfer.ts`, `merge.ts`, `qr.ts`).
+
+- **Send** (`TransferPage.tsx`): „Ganze Mappe“ or one/several groups (`sendPlan`, `toggleSendGroup`),
+  then „QR-Codes zeigen“ (`QrLoop.tsx`: one code, changes every `LOOP_MS` 1.2 s, „3 von 6“,
+  Pause/Weiter/Zurück/Vor, „Groß zeigen“ = white full screen over the wheel, always dark on white,
+  size „Standard“ 640 / „Gröber“ 360 characters per code), „Als Text kopieren“ (clipboard, else a
+  visible field to copy by hand), „Teilen“ (a `.uebertragung.txt` through `saveText` — share sheet
+  with files, else a download) and „Ganze Mappe als Datei speichern“ (the page „Datei“'s way).
+- **Receive:** „QR scannen“ (`QrScan.tsx` on `scannerStarten`/`claimCamera`; progress „4 von 6, es
+  fehlt 2“; a repeated code is ignored without a word, a foreign/damaged one is named; the camera ends
+  after the last part, on „Kamera aus“ and when the page is left), „Text einfügen“ (`readTransferText`),
+  „Datei öffnen …“ (a saved workbook **or** a transfer text — told apart by its first character;
+  merged, never replacing).
+- **Preview** (`TransferPreview.tsx`, texts and defaults in `src/logic/transferView.ts`, tests in
+  `tests/logic/transferView.test.ts`): „Neu: …“ / „Schon vorhanden: …“ from `previewMerge` (the plan
+  under the answers so far, so the numbers follow them); every doubtful child („Dasselbe Kind“ /
+  „Anderes Kind“ — unanswered counts as another child and says so in red plus „Offene Fragen“), same-named
+  group („Zusammenlegen“ / „Eigene Gruppe“), differing field per side (consent „ja“ → „nein“ locked with
+  a note), removals of the other device („Behalten“ default / „Auch hier löschen“), restores („Gelöscht
+  lassen“ default), another exam year (checkbox; „Übernehmen“ stays disabled without it). „Übernehmen“
+  calls `applyMerge` first (errors shown), then `dispatch({ type: 'merge', … })`; then a summary
+  from the real before/after (`mergeResultLines`) and „Als Datei speichern“.
+- **Removal actions carry `at`** (type `at: string`, no longer optional): all call sites in `src/ui`
+  already passed `new Date().toISOString()`, tests now pass `at` too.
+- Memory only: the received workbook, the decisions and the codes live in the page's state — leaving
+  the page loses an unfinished preview (the camera and the loop timer end with it); nothing is stored
+  but the workbook.
+- Added `previewMerge` to `merge.ts`; the QR loop and the scanner are not swiped over (`.qr-loop`, `video`
+  in `eigeneGeste`). The bundle grew from 435 kB to 621 kB (jsQR + qrcode-generator, gzip 135 → 202 kB);
+  CSP unchanged (camera needs no `media-src` for a stream), `tools/pruefe-ohne-grenzwerte.ts` green on
+  all three builds.
+- **Checked in Chromium** (iPhone 13 size, Playwright; script not kept): A shows the loop (3 codes for 40
+  children / 120 values, each read back with jsQR, moves by itself, pause holds, dark mode white ground,
+  big view); B scans **the codes of A's screen rendered as a fake camera video** (a y4m made from A's
+  own SVGs, looped by Chromium's fake device) → preview in ~3 s → „Übernehmen“ → stored workbook equal
+  to A's; same data again = „Neu: nichts“; camera tracks `ended` after completion and on „Kamera aus“.
+  Text way with a double (same Leo on both), a group of the same name and a removal mark: defaults
+  keep everything (Leo twice, value kept, groups apart), decided answers merge Leo, unite the groups and
+  delete the value (mark kept); clipboard and its fallback, „Teilen“ download, `.txt` and saved-workbook
+  files, garbage text, another year (disabled until confirmed). **Not really tested:** a phone camera
+  filming a screen (focus, moiré, light), iPhone Safari/home-screen camera, `BarcodeDetector` (absent in
+  this Chromium — only the jsQR path ran), the share sheet. MT-49.
 
 ### Expected values and plans (2026-11-10)
 
@@ -611,7 +657,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
    export WITH rows to learn the value formats (only shapes are inspected, never content).
 3. **Transfer to SpAz** in the order of its input mask (one discipline per group, as in the
    "Absolventendaten" export); values for the DOSB Mustervorlage (needs the template file).
-4. **„Übertragen“ / „Prüfungstag“** (QR transfer, see the memory „Transfer technique“).
+4. **„Prüfungstag“** (several devices for an exam day; „Übertragen“ is built).
 
 ### Target systems (Tobias, 2026-11-01: "SpAz, aber auch andere")
 
@@ -666,7 +712,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `tools/icons.ts`                                                                                      | Writes the PNG icons (`npm run icons`)                                                                                                                                                                                        |
 | `src/logic/navigation/`                                                                               | Reibräder from TKD-Trainerbuch: `baum.ts` (our tree, where the app was), `rad.ts`, `ring.ts`, `getriebe.ts`                                                                                                                   |
 | `src/ui/navigation/`                                                                                  | `ReibNavi.tsx` (the two wheels, pages), `Rahmen.tsx`, `lage.ts`, `Ring.tsx`, `Getriebe.tsx`, `MiniRad.tsx`, colours                                                                                                           |
-| `src/ui/pages/`                                                                                       | Pages of the wheel: `FilePage.tsx` („Datei“, updates), `PlannedPage.tsx` („Übertragen“, „Prüfungstag“)                                                                                                                        |
+| `src/ui/pages/`                                                                                       | Pages of the wheel: `FilePage.tsx` („Datei“, updates), `PlannedPage.tsx` („Prüfungstag“), `TransferPage.tsx` + `TransferPreview.tsx` („Übertragen“)                                                                           |
 | `src/ui/Messages.tsx`                                                                                 | Errors and notes on top of every page                                                                                                                                                                                         |
 | `src/io/place.ts`, `src/io/serviceWorker.ts`                                                          | Where the app was; worker registration, quiet look for a version, update with the login                                                                                                                                       |
 | `tests/build/sw.test.ts`, `tests/build/navigation-ui.test.ts`                                         | The worker run with stand-ins (no login with a cached copy); no tap boxes, pages on the app's sheet                                                                                                                           |
@@ -713,6 +759,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `tests/static/hiddenChars.test.ts`                                                                    | Guard against invisible characters in sources                                                                                                                                                                                 |
 | `tests/tools/importArchive.test.ts`                                                                   | Archiving of `import/` (temp project under `.tmp/`)                                                                                                                                                                           |
 | `src/logic/children.ts`                                                                               | Children by first name + birth year, groups (check, label, twins, current group, delete with group)                                                                                                                           |
+| `src/logic/transferView.ts`, `src/ui/QrLoop.tsx`, `src/ui/QrScan.tsx`                                 | „Übertragen“: loop beat, send choice, preview texts and cautious defaults (pure, `tests/logic/transferView.test.ts`); QR loop display; camera scanner                                                                         |
 | `src/logic/overview.ts`, `src/logic/capture.ts`                                                       | „Möglich“ (offers by exercise/child, variants) and „Erfassen“ (rows, class/variant choice, live level)                                                                                                                        |
 | `src/ui/pages/`                                                                                       | `GroupsPage`, `ChildrenPage`, `PlanPage`, `PossiblePage`, `SwimProof`, `HeatPages` + `HeatTools` (Durchgang, Zuordnen), `CapturePage`, `ResultPages` (Je Kind, Gruppe), `SetupPage`, `FilePage`, `PlannedPage`, `GroupSwitch` |
 | `docs/aufbau-offene-punkte.md`                                                                        | What the official texts leave open about each exercise's setup (to clarify)                                                                                                                                                   |
@@ -816,8 +863,13 @@ Key decisions:
   Zehntelsekunde"): finer digits are cut off, and one finer digit is shown so the examiner can
   judge borderline cases (Tobias, 2026-11-01). No rounding direction is stated in the sources.
 - **No transfer/export** to SpAz or Sportabzeichen-Digital yet.
-- **„Übertragen“ and „Prüfungstag“ are empty** (Tobias 2026-11-10: foreseen, „vorerst leer“) —
-  until then a group moves to another device only as a saved file.
+- **„Prüfungstag“ is empty** (Tobias 2026-11-10: foreseen, „vorerst leer“). „Übertragen“ exists since
+  2026-12 (a group or the workbook by QR loop, text or file).
+- **Removals only as a question** (Tobias 2026-12): the other device's removal marks are offered, never
+  applied unasked; a removal on both devices is taken over silently only where the thing is already
+  gone here. An unfinished received workbook/preview is lost when the page is left.
+- **Reading QR codes on a real phone is unchecked** — the scanner ran only on Chromium's fake camera
+  (jsQR path); iPhone Safari/home screen and a camera filming a real screen are open (MT-49).
 - **Start without login not yet tried on a phone** — locked by `tests/build/sw.test.ts` with
   stand-ins; open on devices (MT-19): whether the browser's own check of `sw.js` outside the office
   (it gets a 401) ever shows a login dialog, and the first start from the home screen on iPhone

@@ -324,7 +324,7 @@ describe('merge — removals', () => {
   });
 
   it('a mark for something already gone here is taken over without a question', () => {
-    const here = removedOn(base(), { type: 'removeMeasurement', measurementId: 'm1' });
+    const here = removedOn(base(), { type: 'removeMeasurement', measurementId: 'm1', at: '' });
     const there = removedOn(base(), { type: 'removeMeasurement', measurementId: 'm1', at: 't' });
     const plan = planMerge(here, there);
     expect(plan.loeschvorschlaege).toEqual([]);
@@ -355,7 +355,7 @@ describe('merge — removals', () => {
 
   it('removing an unknown id leaves no mark', () => {
     expect(
-      workbookReducer(base(), { type: 'removeAthlete', athleteId: 'nope' }).removed,
+      workbookReducer(base(), { type: 'removeAthlete', athleteId: 'nope', at: '' }).removed,
     ).toBeUndefined();
   });
 });

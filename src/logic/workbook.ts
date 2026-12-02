@@ -36,15 +36,15 @@ export type WorkbookAction =
   /** A child entered on the page „Kinder“: added and put into the group shown there. */
   | { type: 'addChildToGroup'; athlete: Athlete; groupId: string }
   | { type: 'updateAthlete'; athlete: Athlete }
-  /** `at` (ISO date-time) goes into the removal mark. */
-  | { type: 'removeAthlete'; athleteId: string; at?: string }
+  /** `at` (ISO date-time of the removal, required) goes into the removal mark. */
+  | { type: 'removeAthlete'; athleteId: string; at: string }
   | { type: 'addGroup'; group: AthleteGroup }
   | { type: 'updateGroup'; group: AthleteGroup }
-  | { type: 'removeGroup'; groupId: string; at?: string }
+  | { type: 'removeGroup'; groupId: string; at: string }
   /** The group and its children that are in no other group, with everything of theirs. */
-  | { type: 'removeGroupWithChildren'; groupId: string; at?: string }
+  | { type: 'removeGroupWithChildren'; groupId: string; at: string }
   | { type: 'addMeasurement'; measurement: Measurement }
-  | { type: 'removeMeasurement'; measurementId: string; at?: string }
+  | { type: 'removeMeasurement'; measurementId: string; at: string }
   | { type: 'addManualAssessment'; assessment: ManualAssessment }
   | { type: 'updateManualAssessment'; assessment: ManualAssessment }
   | { type: 'removeManualAssessment'; assessmentId: string }
@@ -120,7 +120,7 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
       };
     }
     case 'removeAthlete':
-      return withoutAthlete(state, action.athleteId, action.at ?? '');
+      return withoutAthlete(state, action.athleteId, action.at);
     case 'addGroup':
       if (hasId(state.groups, action.group.id) || !knowsAll(state, action.group.athleteIds)) {
         return state;
@@ -133,7 +133,7 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
         groups: state.groups.map((group) => (group.id === action.group.id ? action.group : group)),
       };
     case 'removeGroup':
-      return withoutGroup(state, action.groupId, action.at ?? '');
+      return withoutGroup(state, action.groupId, action.at);
     case 'removeGroupWithChildren': {
       const elsewhere = new Set(
         state.groups.filter((g) => g.id !== action.groupId).flatMap((g) => g.athleteIds),
@@ -142,7 +142,7 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
         state.groups
           .find((group) => group.id === action.groupId)
           ?.athleteIds.filter((id) => !elsewhere.has(id)) ?? [];
-      const at = action.at ?? '';
+      const at = action.at;
       return leaving.reduce(
         (book, athleteId) => withoutAthlete(book, athleteId, at),
         withoutGroup(state, action.groupId, at),
@@ -157,7 +157,7 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
       }
       return { ...state, measurements: [...state.measurements, action.measurement] };
     case 'removeMeasurement':
-      return withoutMeasurement(state, action.measurementId, action.at ?? '');
+      return withoutMeasurement(state, action.measurementId, action.at);
     case 'addManualAssessment':
       return { ...state, manualAssessments: [...state.manualAssessments, action.assessment] };
     case 'updateManualAssessment':
