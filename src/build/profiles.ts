@@ -22,6 +22,12 @@ export interface BuildProfile {
    * never takes them (rights of DOSB/DBS, clarified first), even where the folder exists.
    */
   readonly localTables: boolean;
+  /**
+   * The local tables go into the page as one AES-GCM encrypted block, unlocked in the app with a
+   * password (src/build/tablesBlob.ts). Only where `localTables` is false: plain and encrypted
+   * never come together.
+   */
+  readonly encryptedTables: boolean;
 }
 
 export const BUILD_PROFILES = {
@@ -33,6 +39,7 @@ export const BUILD_PROFILES = {
     stage: 'file',
     testerInvite: false,
     localTables: true,
+    encryptedTables: false,
   },
   hosted: {
     outDir: 'dist-hosted',
@@ -42,9 +49,10 @@ export const BUILD_PROFILES = {
     stage: 'test',
     testerInvite: '/_zugang/einladen',
     localTables: true,
+    encryptedTables: false,
   },
   // Public version (published from branch `main`): as hosted, but without the tester invitation
-  // and without the local tables.
+  // and without plain local tables (they come only as an encrypted block, with the password).
   live: {
     outDir: 'dist-live',
     publicDir: 'hosted-public',
@@ -53,6 +61,7 @@ export const BUILD_PROFILES = {
     stage: 'live',
     testerInvite: false,
     localTables: false,
+    encryptedTables: true,
   },
 } as const satisfies Record<string, BuildProfile>;
 

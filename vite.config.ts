@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import type { Plugin } from 'vite';
 import { withCsp, type CspOptions } from './src/build/csp.ts';
-import { loadCatalogs } from './src/build/catalogFiles.ts';
+import { buildTables, PASSWORD_VARIABLE } from './src/build/tablesBlob.ts';
 import { HOSTED_HEAD, profileFor } from './src/build/profiles.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -56,8 +56,14 @@ function hostedHead(hosted: boolean): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode, command }) => {
   const profile = profileFor(mode);
+  const tables = await buildTables({
+    catalogDir: fileURLToPath(new URL('./catalog', import.meta.url)),
+    profile,
+    password: process.env[PASSWORD_VARIABLE],
+  });
+  if (command === 'build') console.log(tables.message);
   return {
     // Relative asset paths so the single file also runs from file://
     base: './',
@@ -74,11 +80,9 @@ export default defineConfig(({ mode }) => {
       __HOSTED__: JSON.stringify(profile.hosted),
       __TESTER_INVITE__: JSON.stringify(profile.testerInvite || ''),
       // Every catalog year (public structure + local limits); a broken package stops the build
-      __CATALOGS__: JSON.stringify(
-        loadCatalogs(fileURLToPath(new URL('./catalog', import.meta.url)), {
-          localTables: profile.localTables,
-        }),
-      ),
+      __CATALOGS__: JSON.stringify(tables.catalogs),
+      // The encrypted tables block of the live build ('' = none); opened in the app by password
+      __TABLES_BLOB__: JSON.stringify(tables.blob),
     },
     build: {
       target: 'es2022',
