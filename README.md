@@ -66,3 +66,7 @@ product, a commercial license is available. Contact: tobias.a.w.heinrich@gmail.c
 
 See [LICENSE](LICENSE) for the full AGPLv3 text.
 See [LICENSE_COMMERCIAL.md](LICENSE_COMMERCIAL.md) for commercial licensing terms.
+
+Third-party parts of the built app: React and React DOM (MIT), qrcode-generator (MIT, draws the QR codes
+of the transfer), jsQR (Apache-2.0, reads them from the camera). Their licenses stay with them; the
+AGPLv3 above applies to this project's own code.
