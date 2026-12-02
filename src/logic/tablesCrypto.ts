@@ -38,6 +38,8 @@ const FAILURE_TEXT: Record<DecryptFailure, string> = {
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
+const sym = (n: number): string => B64.charAt(n & 63);
+
 function toBase64(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
@@ -45,9 +47,9 @@ function toBase64(bytes: Uint8Array): string {
     const b = bytes[i + 1] ?? 0;
     const c = bytes[i + 2] ?? 0;
     const n = (a << 16) | (b << 8) | c;
-    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]!;
-    out += i + 1 < bytes.length ? B64[(n >> 6) & 63]! : '=';
-    out += i + 2 < bytes.length ? B64[n & 63]! : '=';
+    out += sym(n >> 18) + sym(n >> 12);
+    out += i + 1 < bytes.length ? sym(n >> 6) : '=';
+    out += i + 2 < bytes.length ? sym(n) : '=';
   }
   return out;
 }
@@ -61,7 +63,7 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> | null {
   for (let i = 0; i < text.length; i += 4) {
     let n = 0;
     for (let k = 0; k < 4; k += 1) {
-      const ch = text[i + k]!;
+      const ch = text.charAt(i + k);
       n = (n << 6) | (ch === '=' ? 0 : B64.indexOf(ch));
     }
     if (o < out.length) out[o++] = (n >> 16) & 255;
