@@ -1,6 +1,7 @@
 import { WORKBOOK_FORMAT, WORKBOOK_VERSION, type Workbook } from '../../src/logic/types';
 import { emptyWorkbook, workbookReducer } from '../../src/logic/workbook';
-import { athlete, sampleWorkbook } from '../fixtures/testCatalog';
+import { measurementLevel } from '../../src/logic/evaluation';
+import { TEST_CATALOG, YEAR, athlete, sampleWorkbook } from '../fixtures/testCatalog';
 
 function withData(): Workbook {
   return {
@@ -255,5 +256,51 @@ describe('actions that would make the file unreadable leave the state unchanged'
     if (first) {
       expect(workbookReducer(book, { type: 'addGroup', group: { ...first } })).toBe(book);
     }
+  });
+});
+
+describe('toggleClassActive', () => {
+  const book = sampleWorkbook();
+  const find = (state: Workbook, id: string) => state.athletes.find((a) => a.id === id);
+
+  it('switches a possible class off and on again', () => {
+    const off = workbookReducer(book, { type: 'toggleClassActive', athleteId: 'p2', classId: 'H' });
+    expect(find(off, 'p2')?.inactiveClassIds).toEqual(['H']);
+    expect(find(off, 'p2')?.classIds).toEqual(['A', 'H']);
+    const on = workbookReducer(off, { type: 'toggleClassActive', athleteId: 'p2', classId: 'H' });
+    expect(find(on, 'p2')?.inactiveClassIds).toEqual([]);
+  });
+
+  it('an unknown child or a class the child does not have changes nothing', () => {
+    expect(
+      workbookReducer(book, { type: 'toggleClassActive', athleteId: 'zz', classId: 'H' }),
+    ).toBe(book);
+    expect(
+      workbookReducer(book, { type: 'toggleClassActive', athleteId: 'p2', classId: 'F' }),
+    ).toBe(book);
+  });
+
+  it('removing the class takes the deactivation with it', () => {
+    const off = workbookReducer(book, { type: 'toggleClassActive', athleteId: 'p2', classId: 'H' });
+    const p2 = find(off, 'p2');
+    if (!p2) throw new Error('fixture');
+    const removed = workbookReducer(off, {
+      type: 'updateAthlete',
+      athlete: { ...p2, classIds: ['A'] },
+    });
+    expect(find(removed, 'p2')?.inactiveClassIds).toEqual([]);
+  });
+
+  it('the evaluation no longer uses the deactivated class', () => {
+    const off = workbookReducer(book, { type: 'toggleClassActive', athleteId: 'p2', classId: 'H' });
+    const p2 = find(off, 'p2');
+    if (!p2) throw new Error('fixture');
+    const result = measurementLevel(
+      { id: 'mx', athleteId: 'p2', exerciseId: 'run-endurance', value: 285, classId: 'H' },
+      p2,
+      TEST_CATALOG,
+      YEAR,
+    );
+    expect(result).toEqual({ level: null, note: 'classInactive' });
   });
 });

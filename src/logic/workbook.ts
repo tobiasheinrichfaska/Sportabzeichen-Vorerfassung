@@ -13,6 +13,7 @@ import type {
 import { WORKBOOK_FORMAT, WORKBOOK_VERSION } from './types.ts';
 import { applyMerge, type MergeDecisions, type MergePlan } from './merge.ts';
 import { withoutAthlete, withoutGroup, withoutMeasurement } from './removal.ts';
+import { withClassToggled } from './classes.ts';
 
 export function emptyWorkbook(year: number): Workbook {
   return {
@@ -57,6 +58,11 @@ export type WorkbookAction =
    * „Keins“). Unknown children are skipped, a plan is never doubled.
    */
   | { type: 'setPlans'; athleteIds: readonly string[]; exerciseId: string; planned: boolean }
+  /**
+   * The examiner uses a possible class of the child or no longer (and again). An unknown child or a
+   * class the child does not have changes nothing.
+   */
+  | { type: 'toggleClassActive'; athleteId: string; classId: string }
   | { type: 'replace'; workbook: Workbook }
   /** Takes another device's workbook in as decided (see merge.ts); a refused merge changes nothing. */
   | { type: 'merge'; plan: MergePlan; decisions: MergeDecisions };
@@ -117,6 +123,16 @@ export function workbookReducer(state: Workbook, action: WorkbookAction): Workbo
         ...state,
         athletes: state.athletes.map((entry) => (entry.id === athlete.id ? athlete : entry)),
         measurements: state.measurements.map((m) => dropStaleClass(m, athlete)),
+      };
+    }
+    case 'toggleClassActive': {
+      const current = state.athletes.find((entry) => entry.id === action.athleteId);
+      if (!current) return state;
+      const changed = withClassToggled(current, action.classId);
+      if (changed === current) return state;
+      return {
+        ...state,
+        athletes: state.athletes.map((entry) => (entry === current ? changed : entry)),
       };
     }
     case 'removeAthlete':

@@ -433,6 +433,25 @@ Wegweiser „Ja“.
   digits. Checked in Chromium at iPhone size, light and dark (automatic ✓ from a 15:00 swim below
   Bronze, station chip, typed year). MT-45.
 
+### Einstufung am Kind, Stufe 1 (2026-12-03)
+
+Tobias folgt den Empfehlungen. The Ausgleichsbedingung form is **not** part of this step.
+
+- Per chosen class of an MmB child an own button „nicht werten“ / „wieder werten“ (not the chip: the
+  chip only chooses the possible classes). `inactiveClassIds` shows as „B 2 – nicht gewertet (passt,
+  aber nicht verwendet)“. Logic `classes.ts`: `classStatus` (`none`/`active`/`inactive`),
+  `classStatusText`, `withClassToggled`, `inactiveClassNote`; reducer action `toggleClassActive`
+  (unknown child or class → same state; removing a class or `updateAthlete` drops the deactivation via
+  `normalizeClasses`; the evaluation answers a measurement with a deactivated class `classInactive`
+  and `combine` leaves it out, so it cannot decide).
+- UI `ClassStatusList` (ChildrenPage.tsx): in editing it works on the draft (saved with „Speichern“), in
+  the list it dispatches `toggleClassActive` at once. Criteria fold out per class („Kriterien B 2“, text
+  of the main class first, then the subgroup's — from the catalog, nothing invented; without the local
+  package a hint says they are missing). „Möglich“ (je Kind) and „Erfassen“ show „nicht gewertet: …“.
+  `Classes.tsx` text points to „Kinder“. MT-51.
+- Merge already compares the deactivation: `FIELD_PARTS.klassen` in `merge.ts` is `track`, `classIds`,
+  `inactiveClassIds` (one field, local stays unless the other side is chosen).
+
 ### Ausführung: ladder step sequences and Gerätturnen elements (2026-11-10)
 
 Tobias: „ergänze in den Anleitungen auch die Detaildaten … die einzelnen Schrittarten im
