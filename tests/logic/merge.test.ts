@@ -36,6 +36,12 @@ function normal(book: Workbook): unknown {
   };
 }
 
+const withoutAliases = (book: Workbook): Workbook => {
+  const { aliases: _aliases, ...rest } = book;
+  void _aliases;
+  return rest;
+};
+
 describe('planMerge / applyMerge — basics', () => {
   it('a workbook merged with itself changes nothing and is all „gleich“', () => {
     const book = base();
@@ -168,7 +174,9 @@ describe('merge — the same child under two ids', () => {
     ]);
     expect(result.manualAssessments[0]?.athleteId).toBe('a1');
     expect(result.groups.find((g) => g.id === 'gz')?.athleteIds).toEqual(['a1']);
-    const text = serializeWorkbook(result);
+    // the old id survives only as the remembered alias, in no reference
+    expect(result.aliases).toEqual([{ id: 'z1', athleteId: 'a1' }]);
+    const text = serializeWorkbook(withoutAliases(result));
     expect(text).not.toContain('"z1"');
     expect(parseWorkbook(text, [TEST_CATALOG]).ok).toBe(true);
   });
@@ -328,7 +336,8 @@ describe('merge — removals', () => {
     const there = removedOn(base(), { type: 'removeMeasurement', measurementId: 'm1', at: 't' });
     const plan = planMerge(here, there);
     expect(plan.loeschvorschlaege).toEqual([]);
-    expect(merged(here, there).removed).toEqual([{ kind: 'measurement', id: 'm1', at: '' }]);
+    // the later time of the two marks is kept, so every device ends with the same mark
+    expect(merged(here, there).removed).toEqual([{ kind: 'measurement', id: 'm1', at: 't' }]);
     // a third device now learns of it from either one
     expect(planMerge(base(), merged(here, there)).loeschvorschlaege).toHaveLength(1);
   });

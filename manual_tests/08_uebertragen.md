@@ -84,3 +84,23 @@ mindestens 30 cm Abstand, Helligkeit des sendenden Bildschirms hoch.
       nichts mehr da außer dem, was übernommen wurde (Entwurf/Datei).
 20. Auf dem iPhone im Home-Bildschirm-Betrieb wiederholen (eigener Speicher, eigene Kamera-
     Erlaubnis) und das Ergebnis notieren.
+
+## MT-50: Prüfungstag – Stand je Gerät
+
+**Vorbedingungen:** zwei Geräte (A, B) mit der App und je einer Mappe mit Kindern und Werten.
+
+1. Auf A: „Geräte“ › „Prüfungstag“. Gerätenamen „Start“ eintragen, „Merken“.
+   - Der Name bleibt nach einem Neuladen stehen. „Stand je Gerät“ sagt „Noch kein Abgleich notiert“.
+2. Auf B: „Übertragen“ › QR scannen, Vorschau, „Übernehmen“ (wie MT-49). Danach „Prüfungstag“.
+   - Oben „Eine Übernahme ist noch keinem Gerät zugeordnet“ mit Zeit, Quelle (QR-Codes/Text/Datei),
+     Zahlen von dort und neu hier.
+3. Im Feld „Von welchem Gerät?“ „Start“ eintippen, „Zuordnen“.
+   - Die Übernahme verschwindet aus der offenen Liste; unter „Stand je Gerät“ steht „Start“ mit
+     „Zuletzt abgeglichen …“, „Dort standen …“ und „Seit dem Abgleich hier nichts Neues“.
+4. Auf B einen Messwert erfassen, zurück auf „Prüfungstag“.
+   - „Seit dem Abgleich neu hier: mindestens 1 Messwert …“.
+5. Noch einmal übernehmen (Datei oder Text) und „Start“ als Chip antippen, „Zuordnen“.
+   - „(2 Abgleiche)“, die neue Zeit steht da.
+6. „Verwerfen“ bei einer offenen Übernahme und „Aus der Übersicht entfernen“ bei einem Gerät
+   (jeweils mit Nachfrage) lassen Kinder und Werte unberührt. „Neuer Prüfungstag“ leert nur die Liste.
+7. Hell und dunkel, iPhone-Breite: nichts läuft seitlich aus dem Bild.

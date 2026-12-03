@@ -1,7 +1,7 @@
 // Removing a child, measurement or group and leaving a removal mark (Löschmarke) behind, so that a
 // later merge with another device can offer the same removal there. Pure; shared by the reducer
 // and the merge (which must not import the reducer).
-import type { Removal, RemovalKind, Workbook } from './types.ts';
+import type { Removal, RemovalKind, Restoration, Workbook } from './types.ts';
 
 /** The mark added once per kind and id; an existing mark stays as it is. */
 export function withMark(
@@ -14,6 +14,60 @@ export function withMark(
     : [...list, mark];
 }
 
+/** `a` is the same time as `b` or later (ISO times by value, anything else as text). */
+export function notBefore(a: string, b: string): boolean {
+  const x = Date.parse(a);
+  const y = Date.parse(b);
+  return Number.isNaN(x) || Number.isNaN(y) ? a >= b : x >= y;
+}
+
+type Stamped = { kind: RemovalKind; id: string; at: string };
+
+/** The entry added once per kind and id; an existing one stays unless the new one is later. */
+export function withLatest<T extends Stamped>(
+  list: readonly T[] | undefined,
+  entry: T,
+): readonly T[] {
+  const old = (list ?? []).find((e) => e.kind === entry.kind && e.id === entry.id);
+  if (!old) return [...(list ?? []), entry];
+  if (notBefore(old.at, entry.at)) return list ?? [];
+  return (list ?? []).map((e) => (e === old ? entry : e));
+}
+
+/** The restorings, one per kind and id, the latest time kept. */
+export function withRestoration(
+  list: readonly Restoration[] | undefined,
+  entry: Restoration,
+): readonly Restoration[] {
+  return withLatest(list, entry);
+}
+
+/** A removal mark is answered (done) when a restoring of it is not older than the mark. */
+export const isRestoredSince = (
+  restored: readonly Restoration[] | undefined,
+  mark: Stamped,
+): boolean =>
+  (restored ?? []).some(
+    (r) => r.kind === mark.kind && r.id === mark.id && notBefore(r.at, mark.at),
+  );
+
+/** The list as a workbook field: empty = no key (old files and tests stay as they were). */
+export function withList<K extends 'removed' | 'restored' | 'aliases'>(
+  state: Workbook,
+  key: K,
+  list: NonNullable<Workbook[K]>,
+): Workbook {
+  const { [key]: _old, ...rest } = state;
+  void _old;
+  return list.length === 0 ? (rest as Workbook) : ({ ...rest, [key]: list } as unknown as Workbook);
+}
+
+/** A fresh removal here replaces the restoring of the same thing: the newest decision counts. */
+const withoutRestoration = (state: Workbook, kind: RemovalKind, id: string): Workbook => {
+  const rest = (state.restored ?? []).filter((r) => !(r.kind === kind && r.id === id));
+  return rest.length === (state.restored ?? []).length ? state : withList(state, 'restored', rest);
+};
+
 export const hasMark = (state: Workbook, kind: RemovalKind, id: string): boolean =>
   (state.removed ?? []).some((entry) => entry.kind === kind && entry.id === id);
 
@@ -21,7 +75,7 @@ export const hasMark = (state: Workbook, kind: RemovalKind, id: string): boolean
 export function withoutAthlete(state: Workbook, athleteId: string, at: string): Workbook {
   if (!state.athletes.some((athlete) => athlete.id === athleteId)) return state;
   const other = (entry: { athleteId: string }) => entry.athleteId !== athleteId;
-  return {
+  const gone: Workbook = {
     ...state,
     athletes: state.athletes.filter((athlete) => athlete.id !== athleteId),
     groups: state.groups.map((group) => ({
@@ -34,25 +88,38 @@ export function withoutAthlete(state: Workbook, athleteId: string, at: string): 
     plans: state.plans.filter(other),
     removed: withMark(state.removed, { kind: 'athlete', id: athleteId, at }),
   };
+  // remembered „dasselbe Kind“ answers pointing at this child go with it
+  const aliases = (state.aliases ?? []).filter((alias) => alias.athleteId !== athleteId);
+  const kept =
+    aliases.length === (state.aliases ?? []).length ? gone : withList(gone, 'aliases', aliases);
+  return withoutRestoration(kept, 'athlete', athleteId);
 }
 
 /** The measurement, and a profile choice pointing at it. */
 export function withoutMeasurement(state: Workbook, measurementId: string, at: string): Workbook {
   if (!state.measurements.some((m) => m.id === measurementId)) return state;
-  return {
-    ...state,
-    measurements: state.measurements.filter((m) => m.id !== measurementId),
-    profileChoices: state.profileChoices.filter((c) => c.measurementId !== measurementId),
-    removed: withMark(state.removed, { kind: 'measurement', id: measurementId, at }),
-  };
+  return withoutRestoration(
+    {
+      ...state,
+      measurements: state.measurements.filter((m) => m.id !== measurementId),
+      profileChoices: state.profileChoices.filter((c) => c.measurementId !== measurementId),
+      removed: withMark(state.removed, { kind: 'measurement', id: measurementId, at }),
+    },
+    'measurement',
+    measurementId,
+  );
 }
 
 /** The group only; its children stay. */
 export function withoutGroup(state: Workbook, groupId: string, at: string): Workbook {
   if (!state.groups.some((group) => group.id === groupId)) return state;
-  return {
-    ...state,
-    groups: state.groups.filter((group) => group.id !== groupId),
-    removed: withMark(state.removed, { kind: 'group', id: groupId, at }),
-  };
+  return withoutRestoration(
+    {
+      ...state,
+      groups: state.groups.filter((group) => group.id !== groupId),
+      removed: withMark(state.removed, { kind: 'group', id: groupId, at }),
+    },
+    'group',
+    groupId,
+  );
 }

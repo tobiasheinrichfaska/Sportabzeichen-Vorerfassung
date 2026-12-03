@@ -96,10 +96,10 @@ describe('Seitenbaum (Tobias 2026-11-10: „So bauen“)', () => {
     }
   });
 
-  it('exam day is foreseen but planned (Tobias: „vorerst leer“); transfer is built', () => {
+  it('transfer and exam day are built (no page is only planned any more)', () => {
     expect(SEITEN.uebertragen.geplant).toBeUndefined();
-    expect(SEITEN.pruefungstag.geplant).toBe(true);
-    expect(knotenMitSeite(BAUM, 'pruefungstag')[0]?.geplant).toBe(true);
+    expect(SEITEN.pruefungstag.geplant).toBeUndefined();
+    expect(knotenMitSeite(BAUM, 'pruefungstag')[0]?.geplant).toBeUndefined();
     expect(knotenMitSeite(BAUM, 'uebertragen')[0]?.geplant).toBeUndefined();
     // an area is planned only when everything below it is
     expect(bereich('geraete').geplant).toBeUndefined();

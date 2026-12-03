@@ -140,6 +140,14 @@ export function isNothingToDo(plan: MergePlan): boolean {
   );
 }
 
+/** Children recognised from an earlier „dasselbe Kind“ — told, not asked again. */
+export function recognizedLines(plan: MergePlan): string[] {
+  return plan.erkannt.map(
+    (e) =>
+      `${e.bezeichnung} – als dasselbe Kind wie ${e.lokal} erkannt (so früher entschieden), keine neue Frage.`,
+  );
+}
+
 export type Answer = 'offen' | 'ja' | 'nein';
 
 /** Candidate child: undecided / the same as one local child / another child. */

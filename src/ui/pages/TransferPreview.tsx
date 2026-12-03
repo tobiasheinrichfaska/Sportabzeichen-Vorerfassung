@@ -18,6 +18,7 @@ import {
   openQuestions,
   otherWarnings,
   proposalText,
+  recognizedLines,
   removalConsequence,
   removalTime,
   removeChosen,
@@ -99,6 +100,15 @@ export function TransferPreview({
         <div className="message info">
           {otherWarnings(plan).map((text) => (
             <p key={text}>{text}</p>
+          ))}
+        </div>
+      )}
+
+      {recognizedLines(shown).length > 0 && (
+        <div className="card">
+          <h3>Schon bekannte Kinder</h3>
+          {recognizedLines(shown).map((line) => (
+            <p key={line}>{line}</p>
           ))}
         </div>
       )}

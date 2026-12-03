@@ -42,8 +42,9 @@ import type { TablesStatus } from './pages/TablesSection';
 import { mergeCatalogs, unlockTables } from '../logic/tablesPackage';
 import { GroupsPage } from './pages/GroupsPage';
 import type { BookProps } from './pages/GroupSwitch';
-import { PlannedPage } from './pages/PlannedPage';
+import { PruefungstagPage } from './pages/PruefungstagPage';
 import { TransferPage } from './pages/TransferPage';
+import { recordMerge } from '../io/pruefungstag';
 import { PossiblePage } from './pages/PossiblePage';
 import { PlanPage } from './pages/PlanPage';
 import { AssignPage, HeatPage } from './pages/HeatPages';
@@ -310,14 +311,18 @@ export function App() {
         workbook={workbook}
         catalogs={catalogs}
         onMerge={(incoming, decisions) => {
-          const merged = mergeInto(latest.current, incoming, decisions);
+          const merged = mergeInto(latest.current, incoming, {
+            ...decisions,
+            am: new Date().toISOString(),
+          });
           if (merged.ok) commit(merged.workbook);
           return merged;
         }}
         onSaveFile={() => void save()}
+        onMerged={(info) => void recordMerge(info)}
       />
     ),
-    pruefungstag: () => <PlannedPage page="pruefungstag" />,
+    pruefungstag: () => <PruefungstagPage workbook={workbook} />,
   };
 
   const showPage = (page: SeitenId) => {

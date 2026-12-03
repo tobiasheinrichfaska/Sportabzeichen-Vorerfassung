@@ -260,20 +260,39 @@ export function parseWorkbook(text: string, catalogs: readonly Catalog[]): Parse
     planned.add(key);
   }
 
-  if (book.removed !== undefined) {
-    const marks = check.list(book, 'removed', 'Löschmarken');
+  for (const [key, title, label] of [
+    ['removed', 'Löschmarken', 'Löschmarke'],
+    ['restored', 'Wiederherstellungen', 'Wiederherstellung'],
+  ] as const) {
+    if (book[key] === undefined) continue;
+    const marks = check.list(book, key, title);
     const marked = new Set<string>();
     for (const mark of marks) {
-      const where = `Löschmarke ${String(mark.kind)}/${String(mark.id)}`;
+      const where = `${label} ${String(mark.kind)}/${String(mark.id)}`;
       check.require(
         mark.kind === 'athlete' || mark.kind === 'measurement' || mark.kind === 'group',
         `${where}: Art ungültig.`,
       );
       check.require(isText(mark.id) && mark.id !== '', `${where}: „id“ fehlt.`);
       check.text(mark, 'at', where);
-      const key = `${String(mark.kind)}|${String(mark.id)}`;
-      check.require(!marked.has(key), `${where}: doppelt.`);
-      marked.add(key);
+      const keyed = `${String(mark.kind)}|${String(mark.id)}`;
+      check.require(!marked.has(keyed), `${where}: doppelt.`);
+      marked.add(keyed);
+    }
+  }
+
+  if (book.aliases !== undefined) {
+    const known = new Set<string>();
+    for (const alias of check.list(book, 'aliases', 'Gemerkte Kinder')) {
+      const where = `Gemerktes Kind ${String(alias.id)}`;
+      check.require(isText(alias.id) && alias.id !== '', `${where}: „id“ fehlt.`);
+      check.require(
+        isText(alias.athleteId) && athleteIds.has(alias.athleteId),
+        `${where}: verweist auf unbekannte Teilnehmende.`,
+      );
+      check.require(!athleteIds.has(String(alias.id)), `${where}: ist selbst ein Kind hier.`);
+      check.require(!known.has(String(alias.id)), `${where}: doppelt.`);
+      known.add(String(alias.id));
     }
   }
 
