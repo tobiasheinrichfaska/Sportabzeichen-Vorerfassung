@@ -9,10 +9,17 @@
 //  - plans are united; profile choices and manual assessments in conflict stay local (shown);
 //  - another exam year: a warning that needs a confirmation;
 //  - references to missing children are refused (named in the warnings);
-//  - removals of the other device only come as a question (removal marks, `Workbook.removed`).
+//  - removals of the other device only come as a question (removal marks, `Workbook.removed`);
+//  - „dasselbe Kind“ is remembered (`Workbook.aliases`: the other device's id -> the local child):
+//    next time that id is recognised without a question, differing fields are still asked;
+//    „anderes Kind“ is never remembered;
+//  - taking a removed thing back leaves a restoring (`Workbook.restored`, with its time): a removal
+//    mark that is not newer than it counts as answered on every device — no question again; a newer
+//    removal is a question again.
 // planMerge shows what would happen; applyMerge does it as decided. Both rest on one pass.
 import type {
   Athlete,
+  ChildAlias,
   AthleteGroup,
   ManualAssessment,
   Measurement,
@@ -20,9 +27,18 @@ import type {
   ProfileChoice,
   Removal,
   RemovalKind,
+  Restoration,
   Workbook,
 } from './types.ts';
-import { withMark, withoutAthlete, withoutGroup, withoutMeasurement } from './removal.ts';
+import {
+  isRestoredSince,
+  notBefore,
+  withLatest,
+  withList,
+  withoutAthlete,
+  withoutGroup,
+  withoutMeasurement,
+} from './removal.ts';
 
 /** The groups of fields of a child that are decided as one. */
 export type AthleteField = 'stammdaten' | 'klassen' | 'einwilligung' | 'schwimmnachweis';
@@ -51,6 +67,8 @@ export interface MergeDecisions {
   loeschen?: Record<string, boolean>;
   /** `<kind>:<id>` -> true: removed here, but the other device has it — take it back. Missing = stays removed. */
   wiederherstellen?: Record<string, boolean>;
+  /** The time of this merge (ISO); stamps restorings. Missing = the time of the removal taken back. */
+  am?: string;
 }
 
 export interface Warnung {
@@ -89,6 +107,14 @@ export interface Loeschvorschlag {
   at: string;
 }
 
+/** A child of the other device recognised from an earlier „dasselbe Kind“ — no question. */
+export interface Erkannt {
+  eingehendId: string;
+  lokalId: string;
+  bezeichnung: string;
+  lokal: string;
+}
+
 export interface MergePlan {
   /** The other workbook; applyMerge works from it and from the current local one. */
   eingehend: Workbook;
@@ -116,6 +142,8 @@ export interface MergePlan {
   /** Removed here, still on the other device: „wieder übernehmen?“ (stays removed unless said). */
   wiederherstellungen: Loeschvorschlag[];
   warnungen: Warnung[];
+  /** Children recognised as the same from an earlier answer (remembered, not asked again). */
+  erkannt: Erkannt[];
 }
 
 export type MergeResult = { ok: true; workbook: Workbook } | { ok: false; errors: string[] };
@@ -173,6 +201,7 @@ function run(
     loeschvorschlaege: [],
     wiederherstellungen: [],
     warnungen: [],
+    erkannt: [],
   };
   const warn = (art: Warnung['art'], text: string) => plan.warnungen.push({ art, text });
 
@@ -184,6 +213,9 @@ function run(
     if (!d.jahrBestaetigt) errors.push('Anderes Prüfungsjahr: bitte bestätigen.');
   }
 
+  // restorings of both sides, the latest per thing; a removal mark they are not older than is done
+  let restorings: readonly Restoration[] = local.restored ?? [];
+  for (const r of incoming.restored ?? []) restorings = withLatest(restorings, r);
   const restored = new Set<string>(); // keys of removals taken back
   const wantsBack = (kind: RemovalKind, id: string) =>
     d.wiederherstellen?.[markKey(kind, id)] === true;
@@ -191,11 +223,14 @@ function run(
   const goneHere = (kind: RemovalKind, id: string, bezeichnung: string): boolean => {
     const mark = (local.removed ?? []).find((m) => m.kind === kind && m.id === id);
     if (!mark) return false;
+    if (isRestoredSince(restorings, mark)) return false; // taken back elsewhere: answered
     const at = mark.at; // when it was removed HERE, for the question
     const key = markKey(kind, id);
     plan.wiederherstellungen.push({ schluessel: key, kind, id, bezeichnung, at });
     if (!wantsBack(kind, id)) return true;
     restored.add(key);
+    const when = d.am !== undefined && notBefore(d.am, at) ? d.am : at;
+    restorings = withLatest(restorings, { kind, id, at: when });
     return false;
   };
 
@@ -204,6 +239,15 @@ function run(
   const localIds = new Set(athletes.keys());
   const incomingIds = new Set(incoming.athletes.map((a) => a.id));
   const idMap = new Map<string, string>(); // incoming id -> id in the result
+  // remembered „dasselbe Kind“: an incoming id that is a known alias of a local child (ours or,
+  // the other way round, theirs) — only where the target is really here and not itself incoming
+  const rememberedLocal = (incomingId: string): string | undefined => {
+    const candidates = [
+      ...(local.aliases ?? []).filter((a) => a.id === incomingId).map((a) => a.athleteId),
+      ...(incoming.aliases ?? []).filter((a) => a.athleteId === incomingId).map((a) => a.id),
+    ];
+    return candidates.find((id) => id !== incomingId && localIds.has(id) && !incomingIds.has(id));
+  };
   const decidedFields = (athleteId: string, fields: readonly AthleteField[], inc: Athlete) => {
     for (const field of fields) {
       const own = athletes.get(athleteId);
@@ -234,6 +278,21 @@ function run(
       const fields = differingFields(same, inc);
       if (fields.length === 0) plan.gleich.kinder += 1;
       else decidedFields(inc.id, fields, inc);
+      continue;
+    }
+    const remembered = rememberedLocal(inc.id);
+    if (remembered !== undefined) {
+      idMap.set(inc.id, remembered);
+      const own = athletes.get(remembered) ?? inc;
+      plan.erkannt.push({
+        eingehendId: inc.id,
+        lokalId: remembered,
+        bezeichnung: label(inc),
+        lokal: label(own),
+      });
+      const fields = differingFields(own, inc);
+      if (fields.length === 0) plan.gleich.kinder += 1;
+      else decidedFields(remembered, fields, inc);
       continue;
     }
     const twins = local.athletes.filter((l) => !incomingIds.has(l.id) && isTwin(l, inc));
@@ -450,7 +509,7 @@ function run(
 
   // ---- result so far
   let removed: readonly Removal[] = (local.removed ?? []).filter(
-    (mark) => !restored.has(markKey(mark.kind, mark.id)),
+    (mark) => !restored.has(markKey(mark.kind, mark.id)) && !isRestoredSince(restorings, mark),
   );
   // a class the child no longer has (taken over from the other side) leaves the value without class
   const keptClasses = [...measurements.values()].map((m) => {
@@ -476,6 +535,7 @@ function run(
 
   // ---- removals of the other device
   for (const mark of incoming.removed ?? []) {
+    if (isRestoredSince(restorings, mark)) continue; // taken back since: answered, no question
     const present =
       mark.kind === 'athlete'
         ? local.athletes.find((a) => a.id === mark.id)
@@ -483,7 +543,7 @@ function run(
           ? local.groups.find((g) => g.id === mark.id)
           : local.measurements.find((m) => m.id === mark.id);
     if (!present) {
-      removed = withMark(removed, mark); // nothing to ask: it is gone here already
+      removed = withLatest(removed, mark); // nothing to ask: it is gone here already
       continue;
     }
     const key = markKey(mark.kind, mark.id);
@@ -510,8 +570,32 @@ function run(
           : withoutMeasurement(result, mark.id, mark.at);
     removed = result.removed ?? removed;
   }
-  if (removed.length > 0) result = { ...result, removed };
-  else delete (result as { removed?: unknown }).removed;
+  result = withList(result, 'removed', removed);
+  // restorings stay (a third device learns of them); a restoring a newer removal here replaced is gone
+  result = withList(
+    result,
+    'restored',
+    restorings.filter(
+      (r) => !removed.some((m) => m.kind === r.kind && m.id === r.id && !notBefore(r.at, m.at)),
+    ),
+  );
+  // remembered answers: every incoming child that took a local id, plus the other device's own
+  const present = new Set(result.athletes.map((a) => a.id));
+  let aliases: readonly ChildAlias[] = local.aliases ?? [];
+  const learn = (id: string, athleteId: string) => {
+    if (id === athleteId || present.has(id) || !present.has(athleteId)) return;
+    if (!aliases.some((a) => a.id === id)) aliases = [...aliases, { id, athleteId }];
+  };
+  for (const [incomingId, localId] of idMap) learn(incomingId, localId);
+  for (const alias of incoming.aliases ?? []) {
+    const target = idMap.get(alias.athleteId);
+    if (target !== undefined) learn(alias.id, target);
+  }
+  result = withList(
+    result,
+    'aliases',
+    aliases.filter((a) => present.has(a.athleteId) && !present.has(a.id)),
+  );
   return { plan, workbook: result, errors };
 }
 

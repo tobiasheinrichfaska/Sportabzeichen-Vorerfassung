@@ -310,7 +310,10 @@ export function App() {
         workbook={workbook}
         catalogs={catalogs}
         onMerge={(incoming, decisions) => {
-          const merged = mergeInto(latest.current, incoming, decisions);
+          const merged = mergeInto(latest.current, incoming, {
+            ...decisions,
+            am: new Date().toISOString(),
+          });
           if (merged.ok) commit(merged.workbook);
           return merged;
         }}

@@ -395,10 +395,16 @@ export function selectGroups(workbook: Workbook, groupIds: readonly string[]): W
     profileChoices: workbook.profileChoices.filter((c) => members.has(c.athleteId)),
     plans: workbook.plans.filter((p) => members.has(p.athleteId)),
   };
-  if (workbook.removed) {
-    return { ...selected, removed: workbook.removed.filter((r) => sent[r.kind].has(r.id)) };
+  // the same for restorings, and the remembered answers of the children that are sent
+  const result: Workbook = { ...selected };
+  for (const key of ['removed', 'restored'] as const) {
+    const list = workbook[key];
+    if (list) result[key] = list.filter((r) => sent[r.kind].has(r.id));
   }
-  return selected;
+  if (workbook.aliases) {
+    result.aliases = workbook.aliases.filter((a) => sent.athlete.has(a.athleteId));
+  }
+  return result;
 }
 
 // ----- framing ---------------------------------------------------------------------------------

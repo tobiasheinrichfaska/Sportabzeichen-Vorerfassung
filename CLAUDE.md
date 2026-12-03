@@ -162,6 +162,19 @@ localId`) rewrites the id in measurements, groups, plans, profile choices and ma
   with the usual cascade); something removed here that the other device still has is a
   `wiederherstellung` (stays removed unless `decisions.wiederherstellen`). Marks for things already
   gone here are taken over so a third device learns of them.
+- **Remembered answers (2026-12, Tobias „beides umsetzen“):** (1) „dasselbe Kind“ is kept as
+  `Workbook.aliases` (`{id: the other device's id, athleteId: local child}`, optional, format stays 2,
+  checked in `fileFormat.ts`, drops with the child in `removal.ts`). Next time `run` recognises an
+  incoming id that is a local alias — or, the other way round, a local child that the received file's
+  aliases name — without a question (`plan.erkannt`, text `recognizedLines`); differing fields are
+  asked as before, local stays; „anderes Kind“ is never kept; same data twice = „Neu: nichts“.
+  (2) A restore leaves `Workbook.restored` (`{kind, id, at}`; `at` = `decisions.am`, the time of the
+  merge the UI passes, else the removal's time). A removal mark that is not newer than a restoring of
+  the same thing (either side's) is answered: no removal proposal, and a device that still holds
+  such a mark takes the thing back without a question (nothing is deleted, the earlier decision
+  counts); a newer mark (also a fresh local removal, which drops the restoring) is a question again.
+  Marks and restorings keep the latest time per thing; group transfers carry only those of the sent
+  children/values/groups. Tests: `tests/logic/mergeMemory.test.ts` (random orders over four devices).
 - Known edges: a class taken over from the other side that a local measurement still points to is
   dropped from that measurement (value kept, warning); group membership removals are not marked (members
   are united); the interface is the page „Übertragen“ below.

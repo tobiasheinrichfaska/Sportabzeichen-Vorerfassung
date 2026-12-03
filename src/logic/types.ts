@@ -237,6 +237,31 @@ export interface Removal {
   at: string;
 }
 
+/**
+ * Gegenzeichen: a removed child, measurement or group was taken back here (restored) at `at`. It
+ * answers the removal marks of other devices that are not newer than this time, so the question is
+ * not asked again there; a removal after it (a newer mark) is a question again. Optional, file
+ * format stays 2.
+ */
+export interface Restoration {
+  kind: RemovalKind;
+  id: string;
+  /** ISO date-time of the restoring. */
+  at: string;
+}
+
+/**
+ * Remembered answer „dasselbe Kind“: the child `id` of another device is the local child
+ * `athleteId`. At the next comparison a child with that id is recognised without a question (its
+ * differing fields are still asked). „Anderes Kind“ is never remembered. Optional, file format 2.
+ */
+export interface ChildAlias {
+  /** The id the other device uses; never the id of a child here. */
+  id: string;
+  /** The local child it is. */
+  athleteId: string;
+}
+
 export interface Organisation {
   name: string;
   postalCode: string;
@@ -265,4 +290,8 @@ export interface Workbook {
   plans: readonly Plan[];
   /** Removal marks (added 2026-12; absent in older files, which load unchanged). */
   removed?: readonly Removal[];
+  /** Restorings of removed things (added 2026-12; absent in older files). */
+  restored?: readonly Restoration[];
+  /** Remembered „dasselbe Kind“ answers (added 2026-12; absent in older files). */
+  aliases?: readonly ChildAlias[];
 }
