@@ -11,8 +11,8 @@ export function Classes({ catalog }: { catalog: Catalog }) {
       <h2>Behinderungsklassen</h2>
       <p className="muted">
         Für das Sportabzeichen für Menschen mit Behinderung (DBS). Es können mehrere Klassen
-        zutreffen; der Prüfer kann einzelne davon deaktivieren. Die Auswahl je Person kommt mit der
-        Erfassungsansicht.
+        zutreffen; der Prüfer kann einzelne davon nicht werten. Die Auswahl, „nicht werten“ und die
+        Kriterien je Kind stehen auf der Seite „Kinder“ (Kind antippen).
       </p>
       {!detailed && (
         <p className="message info">

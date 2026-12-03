@@ -1,5 +1,12 @@
 import { validateCatalog } from '../../src/logic/catalog';
-import { activeClassIds, classTree } from '../../src/logic/classes';
+import {
+  activeClassIds,
+  classStatus,
+  classStatusText,
+  classTree,
+  inactiveClassNote,
+  withClassToggled,
+} from '../../src/logic/classes';
 import { combine } from '../../src/logic/combinations';
 import { exerciseById } from '../../src/logic/catalog';
 import { PUBLIC_CATALOG, TEST_CATALOG, YEAR, athlete } from '../fixtures/testCatalog';
@@ -71,5 +78,29 @@ describe('combine with deactivated classes', () => {
     if (!run) throw new Error('fixture');
     const result = combine({ ...mmb, inactiveClassIds: ['A', 'H'] }, run, TEST_CATALOG, YEAR);
     expect(result.status).toBe('classOpen');
+  });
+});
+
+describe('classStatus', () => {
+  const kid = { classIds: ['B 2', 'H'], inactiveClassIds: ['H'] };
+
+  it('tells possible, not used and not possible classes apart', () => {
+    expect(classStatus(kid, 'B 2')).toBe('active');
+    expect(classStatus(kid, 'H')).toBe('inactive');
+    expect(classStatus(kid, 'A')).toBe('none');
+    expect(classStatusText('H', 'inactive')).toBe('H – nicht gewertet');
+    expect(classStatusText('B 2', 'active')).toBe('B 2');
+  });
+
+  it('toggles a possible class both ways and leaves others alone', () => {
+    const off = withClassToggled(kid, 'B 2');
+    expect(off.inactiveClassIds).toEqual(['H', 'B 2']);
+    expect(withClassToggled(off, 'H').inactiveClassIds).toEqual(['B 2']);
+    expect(withClassToggled(kid, 'A')).toBe(kid);
+  });
+
+  it('names the classes not used, or nothing', () => {
+    expect(inactiveClassNote(kid)).toBe('nicht gewertet: H');
+    expect(inactiveClassNote({ classIds: ['A'], inactiveClassIds: [] })).toBeNull();
   });
 });

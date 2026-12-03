@@ -10,6 +10,7 @@ import {
 import type { CounterAction } from '../../logic/counter';
 import { exerciseById, exerciseName, variantName } from '../../logic/catalog';
 import { childLabel, groupMembers } from '../../logic/children';
+import { inactiveClassNote } from '../../logic/classes';
 import { NOTE_TEXT } from '../../logic/evaluation';
 import { formatMeasure } from '../../logic/measure';
 import { metronomePresetFor } from '../../logic/metronome';
@@ -324,6 +325,9 @@ export function CapturePage({
                           {classId}
                         </button>
                       ))}
+                      {inactiveClassNote(row.athlete) && (
+                        <span className="muted">({inactiveClassNote(row.athlete)})</span>
+                      )}
                     </div>
                   )}
                   {variants.length > 0 && (

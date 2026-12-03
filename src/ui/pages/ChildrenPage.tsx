@@ -9,7 +9,7 @@ import {
   twinHint,
   type ChildInput,
 } from '../../logic/children';
-import { classTree } from '../../logic/classes';
+import { classStatus, classStatusText, classTree, withClassToggled } from '../../logic/classes';
 import type { Athlete, Catalog, Sex } from '../../logic/types';
 import { newId } from '../../io/ids';
 import { GroupSwitch, NoGroup, type BookProps } from './GroupSwitch';
@@ -80,6 +80,67 @@ function ChildFields({
   );
 }
 
+/** The class with its criteria from the catalog (main class text first); a hint where there are none. */
+function ClassCriteria({ catalog, id }: { catalog: Catalog; id: string }) {
+  const entry = catalog.classes.find((candidate) => candidate.id === id);
+  const parent = entry?.parentId
+    ? catalog.classes.find((candidate) => candidate.id === entry.parentId)
+    : undefined;
+  const texts = [parent?.description, entry?.description].filter(
+    (text): text is string => text !== undefined && text !== '',
+  );
+  return (
+    <details className="class-criteria">
+      <summary>Kriterien {id}</summary>
+      <p>
+        <strong>{id}</strong> – {entry?.label ?? 'unbekannte Klasse'}
+      </p>
+      {texts.length > 0 ? (
+        texts.map((text) => <p key={text}>{text}</p>)
+      ) : (
+        <p className="muted">
+          Kriterien sind in dieser Datei nicht enthalten – sie kommen mit dem lokalen Datenpaket
+          (DBS-Handbuch).
+        </p>
+      )}
+    </details>
+  );
+}
+
+/** Per chosen class: used or not (own button, not the chip) and its criteria. */
+export function ClassStatusList({
+  child,
+  catalog,
+  onToggle,
+}: {
+  child: Pick<Athlete, 'classIds' | 'inactiveClassIds'>;
+  catalog: Catalog;
+  onToggle: (classId: string) => void;
+}) {
+  if (child.classIds.length === 0) return null;
+  return (
+    <ul className="class-status">
+      {child.classIds.map((id) => {
+        const status = classStatus(child, id);
+        return (
+          <li key={id} className={status === 'inactive' ? 'inactive' : undefined}>
+            <span>
+              {classStatusText(id, status)}
+              {status === 'inactive' && (
+                <span className="muted"> (passt, aber nicht verwendet)</span>
+              )}
+            </span>
+            <button type="button" className="small" onClick={() => onToggle(id)}>
+              {status === 'inactive' ? 'wieder werten' : 'nicht werten'}
+            </button>
+            <ClassCriteria catalog={catalog} id={id} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** MmB: the possible classes (several may match) and the consent for health data. */
 function MmbFields({
   child,
@@ -97,6 +158,7 @@ function MmbFields({
       classIds: child.classIds.includes(id)
         ? child.classIds.filter((entry) => entry !== id)
         : [...child.classIds, id],
+      inactiveClassIds: child.inactiveClassIds.filter((entry) => entry !== id),
     });
   return (
     <div className="mmb">
@@ -119,6 +181,11 @@ function MmbFields({
           )),
         )}
       </div>
+      <ClassStatusList
+        child={child}
+        catalog={catalog}
+        onToggle={(id) => onChange(withClassToggled(child, id))}
+      />
       <label className="check">
         <input
           type="checkbox"
@@ -265,6 +332,15 @@ export function ChildrenPage({ workbook, dispatch, catalog, group, chooseGroup }
                     ` · MmB ${child.classIds.length > 0 ? child.classIds.join(', ') : '(Klasse offen)'}`}
                 </span>
               </button>
+              {child.track === 'mmb' && catalog && (
+                <ClassStatusList
+                  child={child}
+                  catalog={catalog}
+                  onToggle={(classId) =>
+                    dispatch({ type: 'toggleClassActive', athleteId: child.id, classId })
+                  }
+                />
+              )}
             </li>
           ),
         )}

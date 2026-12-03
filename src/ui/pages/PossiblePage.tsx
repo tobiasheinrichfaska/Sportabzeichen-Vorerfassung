@@ -11,6 +11,7 @@ import {
   offersByChild,
   offersByExercise,
 } from '../../logic/overview';
+import { inactiveClassNote } from '../../logic/classes';
 import { GROUPS } from '../../logic/reference';
 import type { Athlete } from '../../logic/types';
 import { GroupSwitch, NoGroup, NoLimits, type BookProps } from './GroupSwitch';
@@ -210,6 +211,7 @@ function ChildCard({
           {athlete.track === 'mmb' && ` · MmB ${athlete.classIds.join(', ') || 'Klasse offen'}`}
         </span>
       </h3>
+      {inactiveClassNote(athlete) && <p className="muted">{inactiveClassNote(athlete)}</p>}
       {children}
     </div>
   );
