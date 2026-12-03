@@ -324,3 +324,23 @@ enthalten“); das Passwort kennt nur Tobias.
      Messwerte sind weiter da.
 6. Ohne Entsperren arbeiten: Gruppe anlegen, Kind eintragen.
    - Wie in der tabellenfreien Fassung („ohne Grenzwerte“), nichts geht kaputt.
+
+## MT-52: Für SpAz abtippen (Je Kind)
+
+**Vorbedingung:** Beispielgruppe, Fassung mit Tabellen; ein Kind mit ein paar Werten (z. B. 800 m,
+Medizinball, Seilspringen).
+
+1. Rad: „Ergebnis“ › „Je Kind“, ein Kind wählen, ganz nach unten, „Für SpAz abtippen“ aufklappen.
+   - Hinweis „Reihenfolge noch nicht nach der SpAz-Maske, Wertformat ungeprüft.“
+   - Je Disziplingruppe eine Zeile: SpAz-Bezeichnung (fett), Wert, Stufe, die Übung darunter;
+     Gruppen ohne Wert: „offen“.
+2. 800 m Lauf: „Laufen (800m)“ mit „(aus der Übung abgeleitet)“. Medizinball: „Medizinballwurf“.
+3. Seilspringen: mehrere Bezeichnungen passen – „SpAz-Bezeichnung bitte wählen“ mit einem Chip je
+   Möglichkeit, nichts ist vorgewählt. Einen Chip tippen: er steht fett mit „(gewählt)“, „Ändern“ nimmt
+   die Wahl zurück. Das Kind wechseln und zurück: die Wahl gilt noch; Seite verlassen: sie ist weg.
+4. „Als Text kopieren“, in eine Notiz einfügen: Kopfzeile mit Name, Jahrgang, Laufzettel und Jahr,
+   dann eine Zeile je Gruppe („Ausdauer: Laufen (800m) | 05:00 | Bronze“). Keine Grenzwerte darin.
+   Ohne Zwischenablage (Datei auf dem Handy): ein Feld zum Markieren und Kopieren erscheint.
+5. MmB-Kind mit Ausgleichsbedingung („Erfassen“/„Je Kind“): eigene Zeile „Ausgleichsbedingung“ mit
+   Bedingung, Leistung, festgelegt von, Ergebnis; ist die Entscheidung offen, steht es dort.
+6. Hell und dunkel, iPhone-Breite: nichts läuft seitlich aus dem Bild.
