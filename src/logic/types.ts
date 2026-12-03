@@ -233,8 +233,12 @@ export type RemovalKind = 'athlete' | 'measurement' | 'group';
 export interface Removal {
   kind: RemovalKind;
   id: string;
-  /** ISO date-time of the removal; empty where the caller gave none. */
+  /** ISO date-time of the removal. */
   at: string;
+  /** Of a removed measurement: whose it was (so a group transfer can carry the mark). Optional. */
+  athleteId?: string;
+  /** Of a removed child: the groups it was in (so a group transfer can carry the mark). Optional. */
+  groupIds?: readonly string[];
 }
 
 /**

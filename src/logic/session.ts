@@ -133,7 +133,7 @@ export function assignPending(
   const { id: _id, ...record } = pending;
   void _id;
   const merges = (known?.merges ?? 0) + 1;
-  const newer = !known || known.at <= record.at;
+  const newer = !known || !isLater(known.at, record.at);
   const entry: Partner = newer
     ? { ...record, name: known?.name ?? checked.name, merges }
     : { ...known, merges };
@@ -144,6 +144,32 @@ export function assignPending(
     ok: true,
     state: { ...state, partners, pending: state.pending.filter((p) => p.id !== id) },
   };
+}
+
+/** `a` is later than `b` by value (an unreadable time never counts as later). */
+function isLater(a: string, b: string): boolean {
+  const x = Date.parse(a);
+  const y = Date.parse(b);
+  return !Number.isNaN(x) && !Number.isNaN(y) && x > y;
+}
+
+/** One entry per device name (any case): the newest merge shows, the merge counts add up. */
+function uniquePartners(list: readonly Partner[]): Partner[] {
+  const byName = new Map<string, Partner>();
+  for (const p of list) {
+    const key = p.name.toLowerCase();
+    const known = byName.get(key);
+    if (!known) {
+      byName.set(key, p);
+      continue;
+    }
+    const merges = known.merges + p.merges;
+    byName.set(
+      key,
+      isLater(p.at, known.at) ? { ...p, name: known.name, merges } : { ...known, merges },
+    );
+  }
+  return [...byName.values()];
 }
 
 export function removePartner(state: SessionState, name: string): SessionState {
@@ -212,7 +238,7 @@ function isRecord(v: unknown): v is MergeRecord {
   return (
     typeof r['at'] === 'string' &&
     typeof r['source'] === 'string' &&
-    r['source'] in SOURCE_NAMES &&
+    Object.hasOwn(SOURCE_NAMES, r['source']) &&
     isCounts(r['incoming']) &&
     isCounts(r['here']) &&
     isCounts(r['added'])
@@ -243,8 +269,10 @@ export function parseSession(text: string | null): SessionState {
     return {
       version: 1,
       deviceName: checkDeviceName(name).ok ? name : '',
-      partners: partners.slice(0, PARTNERS_MAX),
-      pending: pending.slice(-PENDING_MAX),
+      partners: uniquePartners(partners).slice(0, PARTNERS_MAX),
+      pending: pending
+        .filter((p, i) => pending.findIndex((q) => q.id === p.id) === i)
+        .slice(-PENDING_MAX),
     };
   } catch {
     return EMPTY_SESSION;

@@ -121,7 +121,9 @@ describe('remembered „dasselbe Kind“', () => {
     expect(without.aliases).toBeUndefined();
     const plan = planMerge(without, leoThere());
     expect(plan.erkannt).toEqual([]);
-    expect(plan.neu.kinder).toHaveLength(1); // nothing lost: comes back as a new child
+    // never silently back: the removal here is asked about (the other id keeps its own mark)
+    expect(plan.neu.kinder).toHaveLength(0);
+    expect(plan.wiederherstellungen.map((v) => v.schluessel)).toEqual(['athlete:B1']);
   });
 
   it('ignores an alias whose id is a child here (the real id wins)', () => {
@@ -176,11 +178,15 @@ describe('file format of aliases and restorings', () => {
     expect(errors([{ kind: 'group', id: 'g', at: 5 }])).toContain('Text');
     expect(
       errors([
-        { kind: 'group', id: 'g', at: 't' },
-        { kind: 'group', id: 'g', at: 'u' },
+        { kind: 'group', id: 'g', at: '2026-12-03T10:00:00.000Z' },
+        { kind: 'group', id: 'g', at: '2026-12-03T11:00:00.000Z' },
       ]),
     ).toContain('doppelt');
-    expect(parse({ ...base(), restored: [{ kind: 'group', id: 'g', at: 't' }] }).ok).toBe(true);
+    expect(errors([{ kind: 'group', id: 'g', at: 't' }])).toContain('keine gültige Zeit');
+    expect(
+      parse({ ...base(), restored: [{ kind: 'group', id: 'g', at: '2026-12-03T10:00:00.000Z' }] })
+        .ok,
+    ).toBe(true);
   });
 });
 
@@ -258,12 +264,13 @@ describe('restoring leaves a counter-mark', () => {
     // not accepted: stays, still holds its restoring
     const kept = merged(onA, removedAgain);
     expect(kept.athletes).toHaveLength(1);
-    expect(kept.restored).toEqual(onA.restored);
+    // „Behalten“ answers the newer mark too: the restoring moves to the time of that mark
+    expect(kept.restored).toEqual([{ kind: 'athlete', id: 'x1', at: T3 }]);
     // accepted: removed, the restoring is replaced by the newer mark
     const gone = merged(onA, removedAgain, { loeschen: { 'athlete:x1': true } });
     expect(gone.athletes).toEqual([]);
     expect(gone.restored).toBeUndefined();
-    expect(gone.removed).toEqual([{ kind: 'athlete', id: 'x1', at: T3 }]);
+    expect(gone.removed).toEqual([{ kind: 'athlete', id: 'x1', at: T3, groupIds: [] }]);
   });
 
   it('a removal mark of the same time as the restoring is answered, a later one is not', () => {

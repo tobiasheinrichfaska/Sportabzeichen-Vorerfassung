@@ -179,6 +179,19 @@ localId`) rewrites the id in measurements, groups, plans, profile choices and ma
   dropped from that measurement (value kept, warning); group membership removals are not marked (members
   are united); the interface is the page „Übertragen“ below.
 
+- **Audit fixes (2026-12-03, branch `fix-audit-merge`):** removal marks know aliases — removing a
+  child leaves a mark on every id it is remembered under (`removal.ts`), and `merge.ts` resolves
+  athlete marks and gone-here checks over the linked ids of both sides (`sameIds`), so a removal
+  is offered for the local child and a removed child never returns from another id unasked. A
+  remembered target that the incoming workbook holds itself is asked as a candidate. „Behalten“
+  (the shown default too) is stored as a restoring at the merge time, so the same mark is not
+  asked again (a newer one is). Marks carry optional `athleteId` (measurement) / `groupIds`
+  (child), so `selectGroups` sends the marks of the sent groups (format stays 2); `fileFormat`
+  demands ISO times in marks and restorings (a garbage `at` is refused with a named message);
+  `notBefore` compares by value (one unreadable time never counts as newer). `session.ts`:
+  `Object.hasOwn` for sources, devices in two spellings are united on reading, and a failed
+  `recordMerge` (full storage) shows a message. Tests: `tests/logic/mergeAudit.test.ts`.
+
 ### Übertragen (page „Geräte › Übertragen“, 2026-12)
 
 Tobias: QR right away, the text way as the base, **always ask** on doubles and removals, never

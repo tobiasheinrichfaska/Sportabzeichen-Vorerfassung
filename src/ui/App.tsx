@@ -319,7 +319,10 @@ export function App() {
           return merged;
         }}
         onSaveFile={() => void save()}
-        onMerged={(info) => void recordMerge(info)}
+        onMerged={(info) => {
+          const error = recordMerge(info);
+          if (error) setErrors((current) => [...current, `Prüfungstag: ${error}`]);
+        }}
       />
     ),
     pruefungstag: () => <PruefungstagPage workbook={workbook} />,

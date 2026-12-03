@@ -395,15 +395,36 @@ export function selectGroups(workbook: Workbook, groupIds: readonly string[]): W
     profileChoices: workbook.profileChoices.filter((c) => members.has(c.athleteId)),
     plans: workbook.plans.filter((p) => members.has(p.athleteId)),
   };
-  // the same for restorings, and the remembered answers of the children that are sent
+  // Removal marks concern things that are gone, so they are matched by what they remember: a
+  // removed child by the groups it was in, a removed measurement by whose it was (a mark without
+  // that, from an older file, only travels with the whole workbook). Restorings concern things
+  // that are here and follow what is sent.
+  const goneChildren = new Set(
+    (workbook.removed ?? [])
+      .filter((r) => r.kind === 'athlete' && r.groupIds?.some((id) => wanted.has(id)))
+      .map((r) => r.id),
+  );
   const result: Workbook = { ...selected };
-  for (const key of ['removed', 'restored'] as const) {
-    const list = workbook[key];
-    if (list) result[key] = list.filter((r) => sent[r.kind].has(r.id));
+  if (workbook.removed) {
+    result.removed = workbook.removed.filter((r) => {
+      if (r.kind === 'athlete') return sent.athlete.has(r.id) || goneChildren.has(r.id);
+      if (r.kind === 'group') return sent.group.has(r.id);
+      return (
+        sent.measurement.has(r.id) ||
+        (r.athleteId !== undefined &&
+          (sent.athlete.has(r.athleteId) || goneChildren.has(r.athleteId)))
+      );
+    });
+  }
+  if (workbook.restored) {
+    result.restored = workbook.restored.filter((r) => sent[r.kind].has(r.id));
   }
   if (workbook.aliases) {
     result.aliases = workbook.aliases.filter((a) => sent.athlete.has(a.athleteId));
   }
+  if (result.removed?.length === 0) delete result.removed;
+  if (result.restored?.length === 0) delete result.restored;
+  if (result.aliases?.length === 0) delete result.aliases;
   return result;
 }
 
