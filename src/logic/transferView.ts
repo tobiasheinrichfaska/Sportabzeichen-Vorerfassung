@@ -335,6 +335,27 @@ export function proposalText(
   return `Messwert ${exerciseName(m.exerciseId)}${owner ? ` von ${owner.firstName} (${owner.birthYear})` : ''}`;
 }
 
+/**
+ * What agreeing to a removal takes with it, in words for the question: deleting a child also deletes
+ * THIS device's values, plans and assessments of that child (the other device's removal knows
+ * nothing of what was recorded here since). The default answer stays „Behalten“.
+ */
+export function removalConsequence(workbook: Workbook, vorschlag: Loeschvorschlag): string {
+  if (vorschlag.kind === 'group') return ' – nur die Gruppe, die Kinder bleiben';
+  if (vorschlag.kind !== 'athlete') return '';
+  const mine = <T extends { athleteId: string }>(list: readonly T[]) =>
+    list.filter((entry) => entry.athleteId === vorschlag.id).length;
+  const parts = [
+    [mine(workbook.measurements), 'Messwert', 'Messwerte'],
+    [mine(workbook.plans), 'Plan', 'Pläne'],
+    [mine(workbook.manualAssessments), 'Wertung von Hand', 'Wertungen von Hand'],
+  ] as const;
+  const named = parts.filter(([n]) => n > 0).map(([n, one, many]) => counted(n, one, many));
+  return named.length === 0
+    ? ' – hier gibt es zu diesem Kind keine Messwerte oder Pläne'
+    : ` – mit allen Werten des Kindes: hier gehen ${named.join(', ')} mit verloren`;
+}
+
 /** The time of a removal for the question, „am 02.12.2026, 14:05“ (empty where unknown). */
 export function removalTime(at: string): string {
   const date = new Date(at);

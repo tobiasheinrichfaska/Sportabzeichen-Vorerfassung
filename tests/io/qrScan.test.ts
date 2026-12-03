@@ -4,10 +4,21 @@ import { ScanBusyError, scanError, scannerStarten, type ScanEnv } from '../../sr
 import { qrPixel } from '../../src/logic/qr';
 
 /** A video, a canvas and a camera made of plain objects. */
-function stand(text: string, options: { detector?: boolean; denyCamera?: string } = {}) {
+function stand(
+  text: string,
+  options: {
+    detector?: boolean | 'failing' | 'no-qr';
+    denyCamera?: string;
+    cost?: number;
+    pending?: boolean;
+  } = {},
+) {
   const { data, breite } = qrPixel(text, 4);
   const stopped: boolean[] = [];
   const timers: (() => void)[] = [];
+  const delays: number[] = [];
+  let clock = 0;
+  let answer: (stream: MediaStream) => void = () => undefined;
   const track = { stop: () => stopped.push(true) };
   const video = {
     videoWidth: breite,
@@ -26,17 +37,44 @@ function stand(text: string, options: { detector?: boolean; denyCamera?: string 
     }),
   };
   const env: ScanEnv = {
-    getUserMedia: () =>
-      options.denyCamera
-        ? Promise.reject(Object.assign(new Error('x'), { name: options.denyCamera }))
-        : Promise.resolve({ getTracks: () => [track] } as unknown as MediaStream),
+    getUserMedia: () => {
+      if (options.denyCamera)
+        return Promise.reject(Object.assign(new Error('x'), { name: options.denyCamera }));
+      const camera = { getTracks: () => [track] } as unknown as MediaStream;
+      return options.pending
+        ? new Promise<MediaStream>((resolve) => (answer = resolve))
+        : Promise.resolve(camera);
+    },
     createCanvas: () => canvas as unknown as HTMLCanvasElement,
-    detector: () =>
-      options.detector ? { detect: () => Promise.resolve([{ rawValue: text }]) } : null,
-    setTimer: (run) => timers.push(run),
+    detector: () => {
+      if (options.detector === 'failing')
+        return { detect: () => Promise.reject(new Error('InvalidStateError')) };
+      if (options.detector === 'no-qr')
+        return {
+          detect: () => Promise.resolve([{ rawValue: 'falsch' }]),
+          getSupportedFormats: () => Promise.resolve(['ean_13']),
+        };
+      return options.detector ? { detect: () => Promise.resolve([{ rawValue: text }]) } : null;
+    },
+    setTimer: (run, ms) => {
+      delays.push(ms);
+      return timers.push(run);
+    },
     clearTimer: () => undefined,
+    now: () => {
+      clock += options.cost ?? 0;
+      return clock;
+    },
   };
-  return { env, video: video as unknown as HTMLVideoElement, stopped, timers };
+  const camera = { getTracks: () => [track] } as unknown as MediaStream;
+  return {
+    env,
+    video: video as unknown as HTMLVideoElement,
+    stopped,
+    timers,
+    delays,
+    answer: () => answer(camera),
+  };
 }
 
 describe('QR scanner with stand-ins', () => {
@@ -60,6 +98,45 @@ describe('QR scanner with stand-ins', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(seen).toEqual(['über-detector']);
     scanner.stop();
+  });
+
+  it('falls back to jsQR when BarcodeDetector.detect keeps failing', async () => {
+    const { env, video, timers } = stand('SV-teil-2', { detector: 'failing' });
+    const seen: string[] = [];
+    const scanner = await scannerStarten(video, (t) => seen.push(t), env);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    (timers.shift() as () => void)();
+    expect(seen).toEqual(['SV-teil-2']);
+    scanner.stop();
+  });
+
+  it('does not take a detector that cannot read qr_code', async () => {
+    const { env, video } = stand('SV-teil-3', { detector: 'no-qr' });
+    const seen: string[] = [];
+    const scanner = await scannerStarten(video, (t) => seen.push(t), env);
+    expect(seen).toEqual(['SV-teil-3']);
+    scanner.stop();
+  });
+
+  it('rests in proportion to what a jsQR frame cost', async () => {
+    const { env, video, delays } = stand('SV-teil-4', { cost: 100 });
+    const scanner = await scannerStarten(video, () => undefined, env);
+    expect(delays.at(-1)).toBeGreaterThanOrEqual(200);
+    scanner.stop();
+  });
+
+  it('lets go of the camera claim at once when aborted while the camera is being asked for', async () => {
+    const { env, video, stopped, answer } = stand('x', { pending: true });
+    const first = new AbortController();
+    const asking = scannerStarten(video, () => undefined, env, first.signal);
+    first.abort();
+    await expect(asking).rejects.toMatchObject({ name: 'AbortError' });
+    const second = claimCamera('QR-Scanner'); // the second start of a doubled effect
+    expect(second.ok).toBe(true);
+    if (second.ok) second.release();
+    answer(); // the late permission answer: the stream must not stay on
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(stopped).toEqual([true]);
   });
 
   it('names a refused camera and lets go of the claim', async () => {

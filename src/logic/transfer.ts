@@ -27,6 +27,7 @@ import type {
   Measurement,
   Workbook,
   GroupId,
+  RemovalKind,
   ManualBasis,
 } from './types.ts';
 
@@ -376,15 +377,28 @@ export function selectGroups(workbook: Workbook, groupIds: readonly string[]): W
     throw new RangeError('Mindestens eine ausgewählte Gruppe gibt es nicht.');
   }
   const members = new Set(groups.flatMap((group) => group.athleteIds));
-  return {
+  const athletes = workbook.athletes.filter((athlete) => members.has(athlete.id));
+  const measurements = workbook.measurements.filter((m) => members.has(m.athleteId));
+  // Removal marks travel only for what is actually sent: a mark about another group's child would
+  // offer the receiver a deletion of something this transfer never mentioned.
+  const sent: Record<RemovalKind, Set<string>> = {
+    athlete: new Set(athletes.map((athlete) => athlete.id)),
+    measurement: new Set(measurements.map((m) => m.id)),
+    group: new Set(groups.map((group) => group.id)),
+  };
+  const selected: Workbook = {
     ...workbook,
-    athletes: workbook.athletes.filter((athlete) => members.has(athlete.id)),
+    athletes,
     groups,
-    measurements: workbook.measurements.filter((m) => members.has(m.athleteId)),
+    measurements,
     manualAssessments: workbook.manualAssessments.filter((a) => members.has(a.athleteId)),
     profileChoices: workbook.profileChoices.filter((c) => members.has(c.athleteId)),
     plans: workbook.plans.filter((p) => members.has(p.athleteId)),
   };
+  if (workbook.removed) {
+    return { ...selected, removed: workbook.removed.filter((r) => sent[r.kind].has(r.id)) };
+  }
+  return selected;
 }
 
 // ----- framing ---------------------------------------------------------------------------------
@@ -396,6 +410,18 @@ export interface Codec {
 }
 
 export type TransferKind = 'all' | 'group';
+
+/** Hard ceiling for what a received transfer may unpack to (a deliberately tiny input can inflate to gigabytes). */
+export const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
+
+export class TransferTooLargeError extends Error {
+  constructor() {
+    super('Die Übertragung ist entpackt zu groß.');
+    this.name = 'TransferTooLargeError';
+  }
+}
+
+const TOO_LARGE_TEXT = `Die Übertragung wäre entpackt größer als ${MAX_INFLATED_BYTES / (1024 * 1024)} MB – das ist keine gültige Übertragung dieser App und wurde nicht geöffnet.`;
 
 const MAGIC = 0xa7;
 const HEAD = 15;
@@ -633,9 +659,11 @@ export async function finishTransfer(
     }
     try {
       json = await codec.inflate(payload);
-    } catch {
+    } catch (error) {
+      if (error instanceof TransferTooLargeError) return { ok: false, errors: [TOO_LARGE_TEXT] };
       return { ok: false, errors: ['Die Übertragung ließ sich nicht entpacken.'] };
     }
+    if (json.length > MAX_INFLATED_BYTES) return { ok: false, errors: [TOO_LARGE_TEXT] };
   }
   let wire: unknown;
   try {

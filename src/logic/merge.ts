@@ -22,7 +22,7 @@ import type {
   RemovalKind,
   Workbook,
 } from './types.ts';
-import { hasMark, withMark, withoutAthlete, withoutGroup, withoutMeasurement } from './removal.ts';
+import { withMark, withoutAthlete, withoutGroup, withoutMeasurement } from './removal.ts';
 
 /** The groups of fields of a child that are decided as one. */
 export type AthleteField = 'stammdaten' | 'klassen' | 'einwilligung' | 'schwimmnachweis';
@@ -188,8 +188,10 @@ function run(
   const wantsBack = (kind: RemovalKind, id: string) =>
     d.wiederherstellen?.[markKey(kind, id)] === true;
   /** A record the other device has but this one removed: a question, never silently back. */
-  const goneHere = (kind: RemovalKind, id: string, bezeichnung: string, at: string): boolean => {
-    if (!hasMark(local, kind, id)) return false;
+  const goneHere = (kind: RemovalKind, id: string, bezeichnung: string): boolean => {
+    const mark = (local.removed ?? []).find((m) => m.kind === kind && m.id === id);
+    if (!mark) return false;
+    const at = mark.at; // when it was removed HERE, for the question
     const key = markKey(kind, id);
     plan.wiederherstellungen.push({ schluessel: key, kind, id, bezeichnung, at });
     if (!wantsBack(kind, id)) return true;
@@ -254,7 +256,7 @@ function run(
         }
       }
     }
-    if (goneHere('athlete', inc.id, label(inc), '')) continue;
+    if (goneHere('athlete', inc.id, label(inc))) continue;
     athletes.set(inc.id, inc);
     idMap.set(inc.id, inc.id);
     plan.neu.kinder.push(inc);
@@ -284,7 +286,7 @@ function run(
       );
       continue;
     }
-    if (goneHere('measurement', inc.id, `Messwert ${inc.id}`, '')) continue;
+    if (goneHere('measurement', inc.id, `Messwert ${inc.id}`)) continue;
     const item: Measurement = { ...inc, athleteId: owner };
     const classes = athletes.get(owner)?.classIds ?? [];
     if (item.classId !== undefined && !classes.includes(item.classId)) {
@@ -360,7 +362,7 @@ function run(
       }
       continue;
     }
-    if (goneHere('group', inc.id, `Gruppe „${inc.name}“`, '')) continue;
+    if (goneHere('group', inc.id, `Gruppe „${inc.name}“`)) continue;
     const item = { ...inc, athleteIds: extra };
     groups.set(item.id, item);
     plan.neu.gruppen.push(item);
@@ -538,4 +540,22 @@ export function previewMerge(
   decisions: MergeDecisions,
 ): MergePlan {
   return { eingehend: plan.eingehend, ...run(local, plan.eingehend, decisions).plan };
+}
+
+/** The result of `mergeInto`: the state it was applied to is returned too, for the summary. */
+export type MergeIntoResult =
+  { ok: true; before: Workbook; workbook: Workbook } | { ok: false; errors: string[] };
+
+/**
+ * Plans and applies in one go against the given state — the caller passes the NEWEST workbook (not a
+ * rendered copy), so the page's summary and the stored result are the same, and a refusal is
+ * reported instead of being swallowed by the reducer.
+ */
+export function mergeInto(
+  newest: Workbook,
+  incoming: Workbook,
+  decisions: MergeDecisions,
+): MergeIntoResult {
+  const merged = applyMerge(newest, planMerge(newest, incoming), decisions);
+  return merged.ok ? { ok: true, before: newest, workbook: merged.workbook } : merged;
 }

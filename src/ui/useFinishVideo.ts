@@ -13,6 +13,7 @@ import {
 } from '../logic/finishVideo';
 import { cameraError } from '../io/cameraErrors';
 import { cameraBusyMessage, claimCamera } from '../io/cameraClaim';
+import { receiveCamera } from '../io/cameraStart';
 
 /** Pictures are taken at most this wide – enough to see the line, small in memory (~25 KB). */
 const PICTURE_WIDTH = 480;
@@ -47,6 +48,7 @@ export function useFinishVideo(): FinishVideoControl {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   /** One camera at a time: the claim held while the camera runs (the QR scanner asks for it too). */
+  const startRun = useRef(0);
   const releaseRef = useRef<(() => void) | null>(null);
   const releaseCamera = useCallback(() => {
     releaseRef.current?.();
@@ -132,6 +134,8 @@ export function useFinishVideo(): FinishVideoControl {
   }, [stream, update, giveUp]);
 
   const stop = useCallback(() => {
+    startRun.current += 1; // a start still waiting for the browser is out of date
+    setStarting(false);
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     releaseCamera();
@@ -151,9 +155,11 @@ export function useFinishVideo(): FinishVideoControl {
       return;
     }
     releaseRef.current = claim.release;
+    startRun.current += 1;
+    const run = startRun.current;
     setStarting(true);
-    navigator.mediaDevices
-      .getUserMedia({
+    receiveCamera(
+      navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
           width: { ideal: 640 },
@@ -161,8 +167,13 @@ export function useFinishVideo(): FinishVideoControl {
           frameRate: { ideal: 30 },
         },
         audio: false,
-      })
+      }),
+      claim,
+      // the page was left or the switch turned off while the browser was asking
+      () => run !== startRun.current,
+    )
       .then((camera) => {
+        if (!camera) return;
         streamRef.current = camera;
         // taken away by a call or another app: the switch must not stay „an“
         camera.getTracks().forEach((track) => {
@@ -176,15 +187,17 @@ export function useFinishVideo(): FinishVideoControl {
         setStream(camera);
       })
       .catch((reason: unknown) => {
-        releaseCamera();
-        setError(cameraError(reason));
+        if (run === startRun.current) setError(cameraError(reason));
       })
-      .finally(() => setStarting(false));
+      .finally(() => {
+        if (run === startRun.current) setStarting(false);
+      });
   }, [giveUp, releaseCamera]);
 
   // leaving the app: the camera goes off
   useEffect(
     () => () => {
+      startRun.current += 1;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       releaseRef.current?.();
     },

@@ -4,14 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { browserCodec } from '../io/compress';
 import { scanError, scannerStarten, type Scanner } from '../io/qrScan';
-import {
-  addChunk,
-  emptyReceiver,
-  finishTransfer,
-  progress,
-  type Receiver,
-  type TransferResult,
-} from '../logic/transfer';
+import { createScanReceive } from '../logic/scanReceive';
+import { progress, emptyReceiver, type TransferResult } from '../logic/transfer';
 import type { Catalog } from '../logic/types';
 
 export function QrScan({
@@ -24,12 +18,14 @@ export function QrScan({
   onClose: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const receiver = useRef<Receiver>(emptyReceiver());
-  const finished = useRef(false);
+  const [receive] = useState(() => createScanReceive(() => Date.now()));
   const [state, setState] = useState(() => progress(emptyReceiver()));
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(true);
+  /** Counts the starts of the camera: „Von vorn“ and a failed assembly start it anew. */
+  const [round, setRound] = useState(0);
+  const cameraOn = useRef(false);
   // the newest callbacks without restarting the camera
   const callbacks = useRef({ catalogs, onDone });
   useEffect(() => {
@@ -39,55 +35,58 @@ export function QrScan({
   useEffect(() => {
     const element = video.current;
     if (!element) return undefined;
-    let cancelled = false;
+    const abort = new AbortController();
     let scanner: Scanner | null = null;
     const complete = async () => {
-      finished.current = true;
       scanner?.stop();
-      const result = await finishTransfer(
-        receiver.current,
-        callbacks.current.catalogs,
-        browserCodec(),
-      );
-      if (cancelled) return;
+      cameraOn.current = false;
+      const result = await receive.finish(callbacks.current.catalogs, browserCodec());
+      if (abort.signal.aborted) return;
       if (result.ok) callbacks.current.onDone(result);
-      else setError(result.errors.join(' '));
+      else {
+        // the parts were dropped: show why, and let the person scan again
+        setError(`${result.errors.join(' ')} Bitte noch einmal von vorn scannen.`);
+        setState(receive.progress());
+        setRound((r) => r + 1);
+      }
     };
     const onCode = (text: string) => {
-      if (finished.current) return;
-      const added = addChunk(receiver.current, text);
-      if (added.status === 'duplicate') return; // the same code stays in view: no word about it
-      if (added.status === 'rejected') {
-        setNote(added.message);
-        return;
-      }
-      receiver.current = added.receiver;
+      const fed = receive.feed(text);
+      if (fed.kind === 'ignored') return; // the same code stays in view: no word about it
+      if (fed.kind === 'note') return setNote(fed.message);
       setNote('');
-      const now = progress(added.receiver);
-      setState(now);
-      if (now.complete) void complete();
+      setState(fed.progress);
+      if (fed.progress.complete) void complete();
     };
-    scannerStarten(element, onCode)
+    setStarting(true);
+    // keep a failure shown until the person acts; a new round starts with a calm screen otherwise
+    scannerStarten(element, onCode, undefined, abort.signal)
       .then((started) => {
-        if (cancelled || finished.current) started.stop();
-        else scanner = started;
-        if (!cancelled) setStarting(false);
+        if (abort.signal.aborted || receive.progress().complete) started.stop();
+        else {
+          scanner = started;
+          cameraOn.current = true;
+        }
+        if (!abort.signal.aborted) setStarting(false);
       })
       .catch((failure: unknown) => {
-        if (cancelled) return;
+        if (abort.signal.aborted) return;
         setError(scanError(failure));
         setStarting(false);
       });
     return () => {
-      cancelled = true;
+      abort.abort(); // lets go of the camera claim even while the browser is still asking
       scanner?.stop();
+      cameraOn.current = false;
     };
-  }, []);
+  }, [round, receive]);
 
   function again() {
-    receiver.current = emptyReceiver();
-    setState(progress(receiver.current));
+    receive.reset();
+    setState(receive.progress());
     setNote('');
+    setError('');
+    if (!cameraOn.current) setRound((r) => r + 1); // the camera ended (assembly failed, no camera)
   }
 
   return (
@@ -108,7 +107,7 @@ export function QrScan({
         </p>
       )}
       <div className="actions">
-        {state.have > 0 && !state.complete && (
+        {(state.have > 0 || error !== '') && (
           <button type="button" onClick={again}>
             Von vorn
           </button>

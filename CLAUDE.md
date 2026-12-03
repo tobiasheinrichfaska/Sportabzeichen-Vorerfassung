@@ -212,6 +212,23 @@ automatically. UI only renders; the rules stay in `src/logic/` (`transfer.ts`, `
   filming a screen (focus, moiré, light), iPhone Safari/home-screen camera, `BarcodeDetector` (absent in
   this Chromium — only the jsQR path ran), the share sheet. MT-49.
 
+- **Audit fixes (2026-12-02, branch `fix-welle6`):** the scanner drops BarcodeDetector for jsQR when
+  `detect()` fails or `getSupportedFormats()` lacks `qr_code`, rests twice as long as a jsQR frame
+  took (frames ≤ 800 px) and lets go of the camera claim at once on abort (`signal`, so a quick
+  off/on or the doubled dev effect can claim again; a late stream is stopped). `src/logic/scanReceive.ts`
+  throttles the same foreign-code note (`NOTE_GAP_MS`) and starts over after a failed assembly
+  („Von vorn“ also after an error). `latestOnly.ts`: an answer packed for an older selection/size
+  is dropped. „Übernehmen“ goes through `mergeInto` on the app's newest workbook (a refusal is shown,
+  never swallowed by the reducer). `receiveCamera` (`io/cameraStart.ts`) stops a Zielvideo stream that
+  arrives after unmount. `inflate` is capped at `MAX_INFLATED_BYTES` 64 MB (`TransferTooLargeError`,
+  German message); a broken stream no longer leaves an unhandled rejection. `selectGroups` carries
+  removal marks only for the sent children/values/groups (so a group transfer never offers deletions
+  of other groups' things; whole-workbook transfers still carry all). The deletion question for a
+  child names what goes with it (`removalConsequence`: values, plans, assessments here); the restore
+  question carries the time of the removal here (`at` was empty). Open for Tobias (not changed): the
+  answer „dasselbe Kind“ is not stored, so the next comparison asks again; and no convergence trace
+  after a restore.
+
 ### Expected values and plans (2026-11-10)
 
 Tobias: „wenn ich eine Übung anklicke, den Aufbau sehen und für ein Kind auch gleich die Werte, die

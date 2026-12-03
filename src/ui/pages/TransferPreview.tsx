@@ -18,6 +18,7 @@ import {
   openQuestions,
   otherWarnings,
   proposalText,
+  removalConsequence,
   removalTime,
   removeChosen,
   restoreChosen,
@@ -232,8 +233,7 @@ export function TransferPreview({
           <p>
             {proposalText(workbook, v, exerciseName)}
             {removalTime(v.at) ? ` (dort gelöscht ${removalTime(v.at)})` : ''}
-            {v.kind === 'athlete' ? ' – mit allen Werten des Kindes' : ''}
-            {v.kind === 'group' ? ' – nur die Gruppe, die Kinder bleiben' : ''}
+            {removalConsequence(workbook, v)}
           </p>
           <div className="chips">
             <button
@@ -259,7 +259,10 @@ export function TransferPreview({
       {plan.wiederherstellungen.map((v) => (
         <div className="card" key={`back-${v.schluessel}`}>
           <h3>Hier gelöscht, dort noch vorhanden – wieder übernehmen?</h3>
-          <p>{proposalText(workbook, v, exerciseName, incoming)}</p>
+          <p>
+            {proposalText(workbook, v, exerciseName, incoming)}
+            {removalTime(v.at) ? ` (hier gelöscht ${removalTime(v.at)})` : ''}
+          </p>
           <div className="chips">
             <button
               type="button"

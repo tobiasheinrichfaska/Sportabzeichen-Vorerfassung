@@ -1,6 +1,8 @@
 import {
   addChunk,
   crc32,
+  MAX_INFLATED_BYTES,
+  TransferTooLargeError,
   emptyReceiver,
   finishTransfer,
   fromBase64Url,
@@ -95,6 +97,52 @@ describe('selecting groups', () => {
     expect(selectGroups(book, ['gruppe-a1']).profileChoices).toHaveLength(1);
     expect(() => selectGroups(book, ['gibt-es-nicht'])).toThrow();
     expect(() => selectGroups(book, [])).toThrow();
+  });
+
+  it('carries removal marks only for what is actually sent', () => {
+    const book = classWorkbook();
+    const sentChild = selectGroups(book, ['gruppe-b2']).athletes[0]?.id as string;
+    const otherChild = selectGroups(book, ['gruppe-a1']).athletes[0]?.id as string;
+    const sentValue = selectGroups(book, ['gruppe-b2']).measurements[0]?.id as string;
+    const otherValue = selectGroups(book, ['gruppe-a1']).measurements[0]?.id as string;
+    const marked: Workbook = {
+      ...book,
+      removed: [
+        { kind: 'athlete', id: sentChild, at: 't1' },
+        { kind: 'athlete', id: otherChild, at: 't2' },
+        { kind: 'measurement', id: sentValue, at: 't3' },
+        { kind: 'measurement', id: otherValue, at: 't4' },
+        { kind: 'group', id: 'gruppe-b2', at: 't5' },
+        { kind: 'group', id: 'gruppe-a1', at: 't6' },
+      ],
+    };
+    expect(selectGroups(marked, ['gruppe-b2']).removed?.map((r) => r.at)).toEqual([
+      't1',
+      't3',
+      't5',
+    ]);
+    expect(selectGroups(book, ['gruppe-b2']).removed).toBeUndefined();
+  });
+});
+
+describe('unpacking limit', () => {
+  it('refuses a transfer that unpacks to more than the ceiling, in German', async () => {
+    const packed = await packWorkbook(sampleWorkbook(), { session: 7, codec: CODEC });
+    expect(packed.compressed).toBe(true);
+    const receiver = assemble(
+      packed.chunks,
+      packed.chunks.map((_, i) => i),
+    );
+    const bomb = {
+      deflate: CODEC.deflate,
+      inflate: () => Promise.resolve(new Uint8Array(MAX_INFLATED_BYTES + 1)),
+    };
+    const refused = await finishTransfer(receiver, CATALOGS, bomb);
+    expect(refused).toMatchObject({ ok: false });
+    expect(JSON.stringify(refused)).toMatch(/größer als 64 MB/);
+    // the real stream stops while reading, not after allocating everything
+    const zeros = await deflateRaw(new Uint8Array(3 * 1024 * 1024));
+    await expect(inflateRaw(zeros, 1024 * 1024)).rejects.toBeInstanceOf(TransferTooLargeError);
   });
 });
 
