@@ -12,6 +12,7 @@ import { GROUPS, LEVELS } from '../../logic/reference';
 import { SWIM_STATUS_TEXT, swimProofText } from '../../logic/swim';
 import type { Catalog, GroupId, Level, Workbook } from '../../logic/types';
 import { GroupSwitch, NoGroup, NoLimits, type BookProps } from './GroupSwitch';
+import { SpazBox } from './SpazPage';
 import { SwimProofEditor } from './SwimProof';
 
 const levelText = (level: Level | null) =>
@@ -174,6 +175,7 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
             ? 'Vollständig: Abzeichen erreicht, Schwimmnachweis gültig.'
             : 'Noch nicht vollständig.'}
         </p>
+        <SpazBox child={child} members={members} workbook={workbook} catalog={catalog} />
       </div>
     </section>
   );

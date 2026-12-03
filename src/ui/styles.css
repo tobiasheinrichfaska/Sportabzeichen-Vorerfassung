@@ -746,3 +746,21 @@ button.primary:disabled {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* „Für SpAz abtippen“ (Je Kind) */
+.spaz-box {
+  margin: 10px 0;
+}
+
+.spaz-box table {
+  width: 100%;
+}
+
+.spaz-box td strong {
+  overflow-wrap: anywhere;
+}
+
+.spaz-ask {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
