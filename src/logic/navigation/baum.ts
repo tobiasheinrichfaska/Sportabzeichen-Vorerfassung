@@ -47,9 +47,8 @@ export const SEITEN: Readonly<Record<SeitenId, Seite>> = {
   'je-kind': { name: 'Je Kind' },
   gruppe: { name: 'Gruppe' },
   datei: { name: 'Datei' },
-  // Tobias 2026-11-10: foreseen, „diese Funktionen können aber vorerst leer bleiben“
   uebertragen: { name: 'Übertragen' },
-  pruefungstag: { name: 'Prüfungstag', geplant: true },
+  pruefungstag: { name: 'Prüfungstag' },
 };
 
 /** A distributing page (`kinder`) or a page (`seite`). Ids are unique in the tree. */

@@ -24,6 +24,7 @@ import {
   type CodeSize,
   type SendChoice,
 } from '../../logic/transferView';
+import type { MergeSource } from '../../logic/session';
 import type { Catalog, Workbook } from '../../logic/types';
 import { QrLoop } from '../QrLoop';
 import { QrScan } from '../QrScan';
@@ -32,6 +33,15 @@ import { TransferPreview } from './TransferPreview';
 interface Incoming {
   workbook: Workbook;
   kind: 'all' | 'group';
+  source: MergeSource;
+}
+
+/** What one „Übernehmen“ did — for the page „Prüfungstag“ (numbers are taken from the workbooks). */
+export interface MergedInfo {
+  source: MergeSource;
+  before: Workbook;
+  after: Workbook;
+  incoming: Workbook;
 }
 
 type Receive = 'none' | 'scan' | 'paste';
@@ -41,6 +51,7 @@ export function TransferPage({
   catalogs,
   onMerge,
   onSaveFile,
+  onMerged,
 }: {
   workbook: Workbook;
   catalogs: readonly Catalog[];
@@ -48,6 +59,8 @@ export function TransferPage({
   onMerge: (incoming: Workbook, decisions: MergeDecisions) => MergeIntoResult;
   /** The whole workbook as a file — the way of the page „Datei“. */
   onSaveFile: () => void;
+  /** Called after a successful „Übernehmen“ (optional; the merge itself is unchanged). */
+  onMerged?: (info: MergedInfo) => void;
 }) {
   const [choice, setChoice] = useState<SendChoice>(sendAll);
   const [size, setSize] = useState<CodeSize>('normal');
@@ -176,7 +189,7 @@ export function TransferPage({
     if (!alive.current) return;
     if (read.ok) {
       setPasted('');
-      received({ workbook: read.workbook, kind: read.kind });
+      received({ workbook: read.workbook, kind: read.kind, source: 'text' });
     } else setReceiveErrors(read.errors);
   }
 
@@ -190,12 +203,12 @@ export function TransferPage({
         const parsed = parseWorkbook(text, catalogs);
         if (!parsed.ok)
           return setReceiveErrors([`„${file.name}“ wurde nicht gelesen:`, ...parsed.errors]);
-        received({ workbook: parsed.workbook, kind: 'all' });
+        received({ workbook: parsed.workbook, kind: 'all', source: 'datei' });
       } else {
         const read = await readTransferText(text, catalogs, browserCodec());
         if (!read.ok)
           return setReceiveErrors([`„${file.name}“ wurde nicht gelesen:`, ...read.errors]);
-        received({ workbook: read.workbook, kind: read.kind });
+        received({ workbook: read.workbook, kind: read.kind, source: 'datei' });
       }
     } catch (error) {
       setReceiveErrors([`„${file.name}“ ist nicht lesbar: ${String(error)}`]);
@@ -207,6 +220,12 @@ export function TransferPage({
     const merged = onMerge(incoming.workbook, decisions);
     if (!merged.ok) return setApplyErrors(merged.errors);
     setResult(mergeResultLines(merged.before, merged.workbook));
+    onMerged?.({
+      source: incoming.source,
+      before: merged.before,
+      after: merged.workbook,
+      incoming: incoming.workbook,
+    });
     setIncoming(null);
     setApplyErrors([]);
   }
@@ -377,7 +396,11 @@ export function TransferPage({
           zusammengeführt – Doppelte und Löschungen immer nach Rückfrage.
         </p>
         {mode === 'scan' && (
-          <QrScan catalogs={catalogs} onDone={received} onClose={() => setMode('none')} />
+          <QrScan
+            catalogs={catalogs}
+            onDone={(next) => received({ ...next, source: 'qr' })}
+            onClose={() => setMode('none')}
+          />
         )}
         {mode === 'paste' && (
           <div>
