@@ -179,6 +179,19 @@ localId`) rewrites the id in measurements, groups, plans, profile choices and ma
   dropped from that measurement (value kept, warning); group membership removals are not marked (members
   are united); the interface is the page „Übertragen“ below.
 
+- **Audit fixes (2026-12-03, branch `fix-audit-merge`):** removal marks know aliases — removing a
+  child leaves a mark on every id it is remembered under (`removal.ts`), and `merge.ts` resolves
+  athlete marks and gone-here checks over the linked ids of both sides (`sameIds`), so a removal
+  is offered for the local child and a removed child never returns from another id unasked. A
+  remembered target that the incoming workbook holds itself is asked as a candidate. „Behalten“
+  (the shown default too) is stored as a restoring at the merge time, so the same mark is not
+  asked again (a newer one is). Marks carry optional `athleteId` (measurement) / `groupIds`
+  (child), so `selectGroups` sends the marks of the sent groups (format stays 2); `fileFormat`
+  demands ISO times in marks and restorings (a garbage `at` is refused with a named message);
+  `notBefore` compares by value (one unreadable time never counts as newer). `session.ts`:
+  `Object.hasOwn` for sources, devices in two spellings are united on reading, and a failed
+  `recordMerge` (full storage) shows a message. Tests: `tests/logic/mergeAudit.test.ts`.
+
 ### Übertragen (page „Geräte › Übertragen“, 2026-12)
 
 Tobias: QR right away, the text way as the base, **always ask** on doubles and removals, never
@@ -395,6 +408,34 @@ die Zählung stark genug abweicht“.
   milestone exactly on beat index 20, „−1“ then „Metronom (10)“ → 10; Push-Ups: 0.1/0.2 s left the
   beat, 0.7 s realigned, the next count „genau im Takt“. MT-46.
 
+### SpAz-Übertragungsansicht, Stufe 1 (2026-12-03)
+
+Tobias folgt den Empfehlungen: reine Anzeige + „Als Text kopieren“ je Kind, damit der Prüfer das
+Erfasste in SpAz abtippen kann (SpAz' Import ist für Prüfer abgeschaltet). Nichts wird gesendet, die
+Mappe und das Dateiformat bleiben unverändert.
+
+- `src/logic/spazView.ts` (UI-frei, `tests/logic/spazView.test.ts`, erfundene Werte): `spazView` je Kind
+  und Disziplingruppe das gewertete Ergebnis **der Auswertung** (manuelle Entscheidung > Profilwahl >
+  bester Wert), Wert in Kartenschreibweise, Stufe, Hinweise; `spazText` (deterministisch, eine Zeile je
+  Gruppe, Hinweise eingerückt). Kind ohne Werte: „offen“. Nur die eigenen Werte des Kindes, **keine
+  Grenzwerte** (Guard-Test).
+- **SpAz-Bezeichnung** über `spaz.labels` (track + group + exerciseId): ein Label → `unique`; mehrere →
+  nur dann `derived`, wenn die Zahlen der Variante (`numbersIn`: „3.000 m“ = 3000, „7,26 kg“) die Zahlen
+  genau eines Labels sind (`deriveByNumbers`), sonst `choose`: alle Kandidaten werden genannt, der
+  Prüfer wählt per Chip („SpAz-Bezeichnung bitte wählen“) — **nie geraten**. Die Wahl lebt nur im
+  Zustand der Box (Schlüssel = Id des zählenden Messwerts, ändert sich der zählende Wert, ist sie weg),
+  nicht in der Mappe. Variante = gespeicherte `variant`, sonst die einzige Möglichkeit. Ohne Label:
+  „SpAz-Bezeichnung unbekannt“ (z. B. Fußballzielstoß, Kugelstoßen beidarmig). `note` des Labels
+  erscheint als Hinweis (z. B. „Radfahren … Langstrecke“, vermutlich Kurzstrecke).
+- **Ausgleichsbedingung** als eigene Zeile mit dem Freitext (Bedingung, Leistung, festgelegt von,
+  Ergebnis oder „Entscheidung offen“); SpAz führt den Eintrag nur im Laufzettel „Behindertensport“.
+- **Platz im Seitenbaum:** keine neue Seite — alle sechs Bereiche sind mit drei Seiten voll
+  („six areas of three“); stattdessen ein aufklappbarer Kasten „Für SpAz abtippen“ auf „Je Kind“
+  (`src/ui/pages/SpazPage.tsx` `SpazBox`, in `ResultPages.tsx`). `baum.ts`/`App.tsx` unverändert.
+  Sichtbar: „Reihenfolge noch nicht nach der SpAz-Maske, Wertformat ungeprüft.“ MT-52.
+- Offen (Stufe 2): Reihenfolge nach der SpAz-Maske, Wertformat (Datum, Leistung, Ergebnis), erst wenn
+  ein SpAz-Export mit Zeilen vorliegt.
+
 ### Schwimmnachweis (2026-11-18)
 
 Tobias: „Kann die App schon den Schwimmnachweis? Entweder separat oder als Automatik aus den anderen
@@ -419,6 +460,25 @@ Wegweiser „Ja“.
   partial input — typing „2025“ left it empty (seen in Chromium on main). Now a draft until four
   digits. Checked in Chromium at iPhone size, light and dark (automatic ✓ from a 15:00 swim below
   Bronze, station chip, typed year). MT-45.
+
+### Einstufung am Kind, Stufe 1 (2026-12-03)
+
+Tobias folgt den Empfehlungen. The Ausgleichsbedingung form is **not** part of this step.
+
+- Per chosen class of an MmB child an own button „nicht werten“ / „wieder werten“ (not the chip: the
+  chip only chooses the possible classes). `inactiveClassIds` shows as „B 2 – nicht gewertet (passt,
+  aber nicht verwendet)“. Logic `classes.ts`: `classStatus` (`none`/`active`/`inactive`),
+  `classStatusText`, `withClassToggled`, `inactiveClassNote`; reducer action `toggleClassActive`
+  (unknown child or class → same state; removing a class or `updateAthlete` drops the deactivation via
+  `normalizeClasses`; the evaluation answers a measurement with a deactivated class `classInactive`
+  and `combine` leaves it out, so it cannot decide).
+- UI `ClassStatusList` (ChildrenPage.tsx): in editing it works on the draft (saved with „Speichern“), in
+  the list it dispatches `toggleClassActive` at once. Criteria fold out per class („Kriterien B 2“, text
+  of the main class first, then the subgroup's — from the catalog, nothing invented; without the local
+  package a hint says they are missing). „Möglich“ (je Kind) and „Erfassen“ show „nicht gewertet: …“.
+  `Classes.tsx` text points to „Kinder“. MT-51.
+- Merge already compares the deactivation: `FIELD_PARTS.klassen` in `merge.ts` is `track`, `classIds`,
+  `inactiveClassIds` (one field, local stays unless the other side is chosen).
 
 ### Ausführung: ladder step sequences and Gerätturnen elements (2026-11-10)
 
@@ -821,6 +881,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 | `src/logic/session.ts`, `src/io/pruefungstag.ts`                                                      | „Prüfungstag“: state per device (numbers, names; own localStorage entry), `tests/logic/session.test.ts`                                                                                                                            |
 | `src/logic/children.ts`                                                                               | Children by first name + birth year, groups (check, label, twins, current group, delete with group)                                                                                                                                |
 | `src/logic/transferView.ts`, `src/ui/QrLoop.tsx`, `src/ui/QrScan.tsx`                                 | „Übertragen“: loop beat, send choice, preview texts and cautious defaults (pure, `tests/logic/transferView.test.ts`); QR loop display; camera scanner                                                                              |
+| `src/logic/spazView.ts`, `src/ui/pages/SpazPage.tsx`                                                  | „Je Kind“ › „Für SpAz abtippen“: results named as SpAz names them, text to copy (Stufe 1, display only), `tests/logic/spazView.test.ts`                                                                                            |
 | `src/logic/overview.ts`, `src/logic/capture.ts`                                                       | „Möglich“ (offers by exercise/child, variants) and „Erfassen“ (rows, class/variant choice, live level)                                                                                                                             |
 | `src/ui/pages/`                                                                                       | `GroupsPage`, `ChildrenPage`, `PlanPage`, `PruefungstagPage`, `PossiblePage`, `SwimProof`, `HeatPages` + `HeatTools` (Durchgang, Zuordnen), `CapturePage`, `ResultPages` (Je Kind, Gruppe), `SetupPage`, `FilePage`, `GroupSwitch` |
 | `docs/aufbau-offene-punkte.md`                                                                        | What the official texts leave open about each exercise's setup (to clarify)                                                                                                                                                        |
@@ -923,7 +984,7 @@ Key decisions:
 - **Stopwatch reading** follows the Wegweiser wording "abgelesen" (6.1 "auf Sekunden", 6.3 "auf
   Zehntelsekunde"): finer digits are cut off, and one finer digit is shown so the examiner can
   judge borderline cases (Tobias, 2026-11-01). No rounding direction is stated in the sources.
-- **No transfer/export** to SpAz or Sportabzeichen-Digital yet.
+- **No automatic transfer/export** to SpAz or Sportabzeichen-Digital: only the display „Je Kind“ › „Für SpAz abtippen“ (2026-12-03, Stufe 1) with text to copy — order not yet that of the SpAz mask, value format unchecked; where several SpAz names fit, the examiner chooses (never guessed).
 - **„Prüfungstag“ only keeps the state per device** (since 2026-12-03, numbers and names): it merges
   nothing and shares nothing between devices; the other device's name is typed by the user once per
   merge. „Übertragen“ exists since 2026-12 (a group or the workbook by QR loop, text or file).

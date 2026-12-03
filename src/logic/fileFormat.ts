@@ -24,6 +24,11 @@ const isYear = (value: unknown): value is number =>
 const isGroup = (value: unknown): value is GroupId => GROUPS.some((group) => group.id === value);
 const isLevel = (value: unknown): value is Level => LEVELS.some((level) => level.id === value);
 
+/** An ISO date-time with a time zone as `Date.toISOString` writes it (or with an offset). */
+const isIsoTime = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(value) &&
+  !Number.isNaN(Date.parse(value));
+
 class Checker {
   readonly errors: string[] = [];
 
@@ -275,6 +280,19 @@ export function parseWorkbook(text: string, catalogs: readonly Catalog[]): Parse
       );
       check.require(isText(mark.id) && mark.id !== '', `${where}: „id“ fehlt.`);
       check.text(mark, 'at', where);
+      check.require(
+        !isText(mark.at) || isIsoTime(mark.at),
+        `${where}: „at“ ist keine gültige Zeit.`,
+      );
+      if (key === 'removed') {
+        check.text(mark, 'athleteId', where, true);
+        if (mark.groupIds !== undefined) {
+          check.require(
+            Array.isArray(mark.groupIds) && mark.groupIds.every(isText),
+            `${where}: „groupIds“ muss eine Liste von Texten sein.`,
+          );
+        }
+      }
       const keyed = `${String(mark.kind)}|${String(mark.id)}`;
       check.require(!marked.has(keyed), `${where}: doppelt.`);
       marked.add(keyed);

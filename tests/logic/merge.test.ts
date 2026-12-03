@@ -304,8 +304,8 @@ describe('merge — removals', () => {
       { type: 'removeGroup', groupId: 'g1', at: 't3' },
     );
     expect(book.removed).toEqual([
-      { kind: 'measurement', id: 'm1', at: 't1' },
-      { kind: 'athlete', id: 'b', at: 't2' },
+      { kind: 'measurement', id: 'm1', at: 't1', athleteId: 'a1' },
+      { kind: 'athlete', id: 'b', at: 't2', groupIds: [] },
       { kind: 'group', id: 'g1', at: 't3' },
     ]);
   });
@@ -328,7 +328,7 @@ describe('merge — removals', () => {
     expect(result.athletes).toEqual([]);
     expect(result.measurements).toEqual([]);
     expect(result.groups[0]?.athleteIds).toEqual([]);
-    expect(result.removed).toEqual([{ kind: 'athlete', id: 'a1', at: 't' }]);
+    expect(result.removed).toEqual([{ kind: 'athlete', id: 'a1', at: 't', groupIds: ['g1'] }]);
   });
 
   it('a mark for something already gone here is taken over without a question', () => {
@@ -337,7 +337,9 @@ describe('merge — removals', () => {
     const plan = planMerge(here, there);
     expect(plan.loeschvorschlaege).toEqual([]);
     // the later time of the two marks is kept, so every device ends with the same mark
-    expect(merged(here, there).removed).toEqual([{ kind: 'measurement', id: 'm1', at: 't' }]);
+    expect(merged(here, there).removed).toEqual([
+      { kind: 'measurement', id: 'm1', at: 't', athleteId: 'a1' },
+    ]);
     // a third device now learns of it from either one
     expect(planMerge(base(), merged(here, there)).loeschvorschlaege).toHaveLength(1);
   });
@@ -381,7 +383,10 @@ describe('file format — removal marks', () => {
     const old = serializeWorkbook(base());
     const parsed = parseWorkbook(old, [TEST_CATALOG]);
     expect(parsed.ok && parsed.workbook.removed).toBeUndefined();
-    const marked = { ...base(), removed: [{ kind: 'group' as const, id: 'old', at: 't' }] };
+    const marked = {
+      ...base(),
+      removed: [{ kind: 'group' as const, id: 'old', at: '2026-12-03T10:00:00.000Z' }],
+    };
     const again = parseWorkbook(serializeWorkbook(marked), [TEST_CATALOG]);
     expect(again.ok && again.workbook.removed).toEqual(marked.removed);
   });

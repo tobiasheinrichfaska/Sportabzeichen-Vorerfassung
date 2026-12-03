@@ -104,3 +104,22 @@ mindestens 30 cm Abstand, Helligkeit des sendenden Bildschirms hoch.
 6. „Verwerfen“ bei einer offenen Übernahme und „Aus der Übersicht entfernen“ bei einem Gerät
    (jeweils mit Nachfrage) lassen Kinder und Werte unberührt. „Neuer Prüfungstag“ leert nur die Liste.
 7. Hell und dunkel, iPhone-Breite: nichts läuft seitlich aus dem Bild.
+
+## MT-51: Einstufung am Kind – Klasse „nicht werten“
+
+**Vorbedingungen:** Gruppe mit einem MmB-Kind (Beispielgruppe oder eigenes Kind, Paket mit Tabellen für
+Untergruppen und Kriterien).
+
+1. „Vorbereiten“ › „Kinder“, Kind antippen, „MmB“ wählen, zwei Klassen antippen (z. B. „B 2“ und „H 1“).
+   - Unter den Klassen steht je Klasse eine Zeile mit eigenem Knopf „nicht werten“ und „Kriterien …“.
+2. „nicht werten“ bei einer Klasse antippen, „Speichern“.
+   - In der Liste steht „B 2 – nicht gewertet (passt, aber nicht verwendet)“, Knopf „wieder werten“.
+     Antippen des Klassen-Chips ändert nur die Auswahl, nie den Zustand „nicht gewertet“.
+3. In der Liste (ohne Bearbeiten) „wieder werten“ antippen: die Klasse gilt sofort wieder.
+4. „Kriterien …“ aufklappen: Beschreibung der Klasse (bei Untergruppe zuerst die der Hauptklasse). Ohne lokales
+   Paket steht dort ein Hinweis, dass die Kriterien fehlen.
+5. Klasse wieder abwählen (Chip) und „Speichern“: auch „nicht gewertet“ ist weg.
+6. „Möglich“ (je Kind) und „Erfassen“: bei einem Kind mit nicht gewerteter Klasse steht „nicht gewertet: …“;
+   eine nicht gewertete Klasse bietet keine Anforderung mehr an, entscheidet also auch nicht.
+7. Einen Wert mit einer später abgewählten Klasse speichern: bleibt, die Klasse zählt nicht („classInactive“).
+8. Hell und dunkel, iPhone-Breite: Knöpfe mindestens 40 px hoch, nichts läuft seitlich aus dem Bild.

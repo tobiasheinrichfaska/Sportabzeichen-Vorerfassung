@@ -719,3 +719,48 @@ button.primary {
 button.primary:disabled {
   opacity: 0.45;
 }
+
+/* Einstufung am Kind: Klasse gewertet / nicht gewertet, Kriterien */
+.class-status {
+  flex: 1 1 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 4px;
+}
+
+.class-status li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 0;
+}
+
+.class-status button.small {
+  min-height: 40px;
+  padding: 4px 12px;
+}
+
+.class-criteria {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* „Für SpAz abtippen“ (Je Kind) */
+.spaz-box {
+  margin: 10px 0;
+}
+
+.spaz-box table {
+  width: 100%;
+}
+
+.spaz-box td strong {
+  overflow-wrap: anywhere;
+}
+
+.spaz-ask {
+  margin: 4px 0 0;
+  font-weight: 600;
+}

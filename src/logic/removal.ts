@@ -14,11 +14,16 @@ export function withMark(
     : [...list, mark];
 }
 
-/** `a` is the same time as `b` or later (ISO times by value, anything else as text). */
+/**
+ * `a` is the same time as `b` or later, compared by value. A time that cannot be read cannot say
+ * „newer“: against a readable one it counts as not before (a restoring then answers, nothing is
+ * deleted on a guess); two unreadable ones compare as text.
+ */
 export function notBefore(a: string, b: string): boolean {
   const x = Date.parse(a);
   const y = Date.parse(b);
-  return Number.isNaN(x) || Number.isNaN(y) ? a >= b : x >= y;
+  if (Number.isNaN(x) && Number.isNaN(y)) return a >= b;
+  return Number.isNaN(x) || Number.isNaN(y) ? true : x >= y;
 }
 
 type Stamped = { kind: RemovalKind; id: string; at: string };
@@ -63,8 +68,12 @@ export function withList<K extends 'removed' | 'restored' | 'aliases'>(
 }
 
 /** A fresh removal here replaces the restoring of the same thing: the newest decision counts. */
-const withoutRestoration = (state: Workbook, kind: RemovalKind, id: string): Workbook => {
-  const rest = (state.restored ?? []).filter((r) => !(r.kind === kind && r.id === id));
+const withoutRestoration = (
+  state: Workbook,
+  kind: RemovalKind,
+  ...ids: readonly string[]
+): Workbook => {
+  const rest = (state.restored ?? []).filter((r) => !(r.kind === kind && ids.includes(r.id)));
   return rest.length === (state.restored ?? []).length ? state : withList(state, 'restored', rest);
 };
 
@@ -75,6 +84,16 @@ export const hasMark = (state: Workbook, kind: RemovalKind, id: string): boolean
 export function withoutAthlete(state: Workbook, athleteId: string, at: string): Workbook {
   if (!state.athletes.some((athlete) => athlete.id === athleteId)) return state;
   const other = (entry: { athleteId: string }) => entry.athleteId !== athleteId;
+  // the ids other devices use for this child (remembered „dasselbe Kind“) get their own mark, so
+  // the child cannot come back from there without a question once the alias row goes with it
+  const aliasIds = (state.aliases ?? [])
+    .filter((alias) => alias.athleteId === athleteId)
+    .map((alias) => alias.id);
+  const groupIds = state.groups
+    .filter((group) => group.athleteIds.includes(athleteId))
+    .map((group) => group.id);
+  let removed = withMark(state.removed, { kind: 'athlete', id: athleteId, at, groupIds });
+  for (const id of aliasIds) removed = withMark(removed, { kind: 'athlete', id, at, groupIds });
   const gone: Workbook = {
     ...state,
     athletes: state.athletes.filter((athlete) => athlete.id !== athleteId),
@@ -86,24 +105,30 @@ export function withoutAthlete(state: Workbook, athleteId: string, at: string): 
     manualAssessments: state.manualAssessments.filter(other),
     profileChoices: state.profileChoices.filter(other),
     plans: state.plans.filter(other),
-    removed: withMark(state.removed, { kind: 'athlete', id: athleteId, at }),
+    removed,
   };
   // remembered „dasselbe Kind“ answers pointing at this child go with it
   const aliases = (state.aliases ?? []).filter((alias) => alias.athleteId !== athleteId);
   const kept =
     aliases.length === (state.aliases ?? []).length ? gone : withList(gone, 'aliases', aliases);
-  return withoutRestoration(kept, 'athlete', athleteId);
+  return withoutRestoration(kept, 'athlete', athleteId, ...aliasIds);
 }
 
 /** The measurement, and a profile choice pointing at it. */
 export function withoutMeasurement(state: Workbook, measurementId: string, at: string): Workbook {
-  if (!state.measurements.some((m) => m.id === measurementId)) return state;
+  const found = state.measurements.find((m) => m.id === measurementId);
+  if (!found) return state;
   return withoutRestoration(
     {
       ...state,
       measurements: state.measurements.filter((m) => m.id !== measurementId),
       profileChoices: state.profileChoices.filter((c) => c.measurementId !== measurementId),
-      removed: withMark(state.removed, { kind: 'measurement', id: measurementId, at }),
+      removed: withMark(state.removed, {
+        kind: 'measurement',
+        id: measurementId,
+        at,
+        athleteId: found.athleteId,
+      }),
     },
     'measurement',
     measurementId,
