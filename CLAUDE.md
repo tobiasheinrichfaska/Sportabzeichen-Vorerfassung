@@ -433,6 +433,9 @@ Mappe und das Dateiformat bleiben unverändert.
   („six areas of three“); stattdessen ein aufklappbarer Kasten „Für SpAz abtippen“ auf „Je Kind“
   (`src/ui/pages/SpazPage.tsx` `SpazBox`, in `ResultPages.tsx`). `baum.ts`/`App.tsx` unverändert.
   Sichtbar: „Reihenfolge noch nicht nach der SpAz-Maske, Wertformat ungeprüft.“ MT-52.
+- **Audit fixes (2026-12-05, branch `fix-audit-einstufung`):** the hint for a value without a level
+  names the real reason of the evaluation (`NOTE_TEXT`, e.g. deactivated class), an empty „Leistung“
+  prints „–“, `SpazBox` is keyed by the child (`tests/build/resultpages-keys.test.ts`).
 - Offen (Stufe 2): Reihenfolge nach der SpAz-Maske, Wertformat (Datum, Leistung, Ergebnis), erst wenn
   ein SpAz-Export mit Zeilen vorliegt.
 
@@ -501,6 +504,14 @@ under the swim proof) to create, show, change and delete the `ManualAssessment` 
   `spazView` line and merge rule (conflict stays local, only shown) are **unchanged**; tests lock that
   a new/changed entry survives file, transfer text and merge. Still open: the combined-classes
   form has no help from the class criteria (free text only). MT-53.
+
+- **Audit fixes (2026-12-05, branch `fix-audit-einstufung`):** with several `ManualAssessment`s for one
+  child and group only the **last** counts — a superseded open entry no longer blocks `complete` or adds
+  `manualOpen`/`paperCardOnly` (`evaluation.ts`). Merge: a new entry of another id for a group that
+  already has one is a decidable question (`wertung-zaehlt:<incomingId>`, field „Welche Entscheidung
+  zählt“): undecided the local entry keeps counting (the incoming one is placed before it), „Wert von
+  dort nehmen“ places it last; both stay, the same pair is not asked again. Form wording: „Entscheidung
+  eintragen“, „Art MmB“, a superseded open entry says it blocks nothing. MT-53.
 
 ### Ausführung: ladder step sequences and Gerätturnen elements (2026-11-10)
 

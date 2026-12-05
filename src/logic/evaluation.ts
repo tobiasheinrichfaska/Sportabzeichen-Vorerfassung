@@ -18,6 +18,7 @@ import type {
   Catalog,
   GroupId,
   Level,
+  ManualAssessment,
   MeasuredValue,
   Measurement,
   Requirement,
@@ -224,7 +225,10 @@ export function evaluateAthlete(
 
   // 3. A manual decision (Ausgleichsbedingung, combined classes) decides the group
   const manual = workbook.manualAssessments.filter((entry) => entry.athleteId === athlete.id);
-  for (const assessment of manual) {
+  // per group the last entry counts; an earlier one is superseded and decides, blocks and notes nothing
+  const lastPerGroup = new Map<string, ManualAssessment>();
+  for (const assessment of manual) lastPerGroup.set(assessment.group, assessment);
+  for (const assessment of lastPerGroup.values()) {
     if (assessment.level === null) {
       notes.push({ code: 'manualOpen', manualAssessmentId: assessment.id });
     }
@@ -236,7 +240,7 @@ export function evaluateAthlete(
       chosen: false,
     });
   }
-  if (manual.length > 0) notes.push({ code: 'paperCardOnly' });
+  if (lastPerGroup.size > 0) notes.push({ code: 'paperCardOnly' });
   if (athlete.track === 'mmb' && !athlete.consentOnFile) notes.push({ code: 'consentMissing' });
 
   const results = [...groups.values()];
@@ -254,7 +258,7 @@ export function evaluateAthlete(
     award,
     swim,
     swimProof: proof,
-    paperCardOnly: manual.length > 0,
+    paperCardOnly: lastPerGroup.size > 0,
     complete: award !== null && swim === 'valid' && !blocked,
     notes,
   };
