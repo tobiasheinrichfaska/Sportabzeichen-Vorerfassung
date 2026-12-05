@@ -12,6 +12,7 @@ import { GROUPS, LEVELS } from '../../logic/reference';
 import { SWIM_STATUS_TEXT, swimProofText } from '../../logic/swim';
 import type { Catalog, GroupId, Level, Workbook } from '../../logic/types';
 import { GroupSwitch, NoGroup, NoLimits, type BookProps } from './GroupSwitch';
+import { ManualAssessmentForm } from './ManualAssessmentForm';
 import { SpazBox } from './SpazPage';
 import { SwimProofEditor } from './SwimProof';
 
@@ -155,6 +156,14 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
         </table>
         <h3>Schwimmnachweis</h3>
         <SwimProofEditor
+          key={child.id}
+          child={child}
+          workbook={workbook}
+          catalog={catalog}
+          dispatch={dispatch}
+        />
+        <h3>Ausgleichsbedingung / Klassenkombination</h3>
+        <ManualAssessmentForm
           key={child.id}
           child={child}
           workbook={workbook}

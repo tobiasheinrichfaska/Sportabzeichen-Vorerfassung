@@ -480,6 +480,28 @@ Tobias folgt den Empfehlungen. The Ausgleichsbedingung form is **not** part of t
 - Merge already compares the deactivation: `FIELD_PARTS.klassen` in `merge.ts` is `track`, `classIds`,
   `inactiveClassIds` (one field, local stays unless the other side is chosen).
 
+### Einstufung am Kind, Stufe 2: Formular Ausgleichsbedingung (2026-12-03)
+
+Tobias: „Ausgleichsbedingung bauen“. A form on „Je Kind“ (box „Ausgleichsbedingung / Klassenkombination“
+under the swim proof) to create, show, change and delete the `ManualAssessment` per Disziplingruppe.
+
+- Logic `src/logic/manualForm.ts` (UI-free, `tests/logic/manualForm.test.ts`, invented texts):
+  `checkManual` names **every** reason at once (Art missing, Bedingung missing/too long, Leistung
+  missing when a level is set — „offen“ needs none —, „Festgelegt von“ missing/too long), cleans
+  whitespace, never cuts; `newManualAssessment` (date = the day made), `changedManualAssessment`
+  (child, group, id, date stay), `assessmentsOf`, `manualLines`, `manualOffer`. **The level is the
+  examiner's**: Bronze/Silber/Gold/„Entscheidung offen“ as chips, nothing is judged or forbidden.
+- **Offer:** a new entry only for MmB children (a rule of the DBS track); the evaluation itself
+  does not look at the track, so an entry that already exists for a regular child stays shown and can
+  be changed or deleted (with a note). One entry per child and group is offered (a file with several
+  keeps working: the evaluation takes the last, the box says which does not count).
+- UI `ManualAssessmentForm.tsx` (chips, 16-px fields, `window.confirm` before deleting) with the
+  fixed notice `MANUAL_PAPER_NOTICE`: „Ergebnis nur auf der Papierkarte – die Plattform nimmt
+  Ausgleichsbedingungen nur mit dem Endergebnis auf.“ Reducer, evaluation (manual > profile > best),
+  `spazView` line and merge rule (conflict stays local, only shown) are **unchanged**; tests lock that
+  a new/changed entry survives file, transfer text and merge. Still open: the combined-classes
+  form has no help from the class criteria (free text only). MT-53.
+
 ### Ausführung: ladder step sequences and Gerätturnen elements (2026-11-10)
 
 Tobias: „ergänze in den Anleitungen auch die Detaildaten … die einzelnen Schrittarten im
@@ -759,7 +781,7 @@ swim-proof rules, workbook reducer, file format with upgrade, catalog as **data 
 Kraft (6.2.6.1–4), SpAz discipline names (both Laufzettel, without ELK Koordination), tools (Stoppuhr, Zähler, Metronom), UI tabs
 Übersicht / Behinderungsklassen / Stoppuhr / Zähler / Metronom, save/open/autosave.
 **Not yet built:** capture view (selection → combinations → measurements), athlete/group editor
-(incl. class selection/deactivation, final profile, Ausgleichsbedingung form), help texts, limits.
+(incl. final profile), help texts, limits. (Classes with deactivation: Einstufung Stufe 1; Ausgleichsbedingung form: Stufe 2.)
 
 ### Import inbox (Tobias, 2026-11-02)
 
@@ -771,8 +793,8 @@ are named in the error, never skipped silently. The archive itself is kept in th
 
 ### Next steps
 
-1. **Einstufung UI:** classes A–J with subgroups and criteria, several selectable, single classes
-   deactivatable; Ausgleichsbedingung form.
+1. **Einstufung UI:** done (Stufe 1: classes, „nicht werten“; Stufe 2: Ausgleichsbedingung form).
+   Open: a form for the final profile beyond „Je Kind“'s choice of the counting attempt.
 2. **Import from SpAz** — the "Absolventen" export (14 columns) can pre-fill athletes; needs one
    export WITH rows to learn the value formats (only shapes are inspected, never content).
 3. **Transfer to SpAz** in the order of its input mask (one discipline per group, as in the
@@ -984,6 +1006,9 @@ Key decisions:
 - **Stopwatch reading** follows the Wegweiser wording "abgelesen" (6.1 "auf Sekunden", 6.3 "auf
   Zehntelsekunde"): finer digits are cut off, and one finer digit is shown so the examiner can
   judge borderline cases (Tobias, 2026-11-01). No rounding direction is stated in the sources.
+- **Ausgleichsbedingung is free text** (Stufe 2): the app checks that the fields are filled, never
+  whether condition and level fit; a new entry is offered for MmB children only, and the result stays
+  on the paper card (the platform takes it only with the final result).
 - **No automatic transfer/export** to SpAz or Sportabzeichen-Digital: only the display „Je Kind“ › „Für SpAz abtippen“ (2026-12-03, Stufe 1) with text to copy — order not yet that of the SpAz mask, value format unchecked; where several SpAz names fit, the examiner chooses (never guessed).
 - **„Prüfungstag“ only keeps the state per device** (since 2026-12-03, numbers and names): it merges
   nothing and shares nothing between devices; the other device's name is typed by the user once per

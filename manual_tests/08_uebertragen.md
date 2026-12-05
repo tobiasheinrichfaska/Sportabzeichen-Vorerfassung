@@ -123,3 +123,26 @@ Untergruppen und Kriterien).
    eine nicht gewertete Klasse bietet keine Anforderung mehr an, entscheidet also auch nicht.
 7. Einen Wert mit einer später abgewählten Klasse speichern: bleibt, die Klasse zählt nicht („classInactive“).
 8. Hell und dunkel, iPhone-Breite: Knöpfe mindestens 40 px hoch, nichts läuft seitlich aus dem Bild.
+
+## MT-53: Ausgleichsbedingung eintragen (Je Kind)
+
+**Vorbedingungen:** Gruppe mit einem regulären und einem MmB-Kind (Beispielgruppe, bei „Kinder“ ein Kind auf
+„MmB“ stellen; Paket mit Tabellen, sonst fehlt „Je Kind“).
+
+1. Rad: „Ergebnis“ › „Je Kind“, das reguläre Kind wählen: unter „Ausgleichsbedingung / Klassenkombination“
+   steht nur der Hinweis, dass es das nur für MmB gibt, kein Eintragen-Knopf.
+2. Das MmB-Kind wählen: oben der Hinweis „Ergebnis nur auf der Papierkarte – die Plattform nimmt
+   Ausgleichsbedingungen nur mit dem Endergebnis auf.“; je Disziplingruppe „Ausgleichsbedingung eintragen“.
+3. Eintragen, gleich „Speichern“: eine Meldung mit allen Fehlern auf einmal (Art, Bedingung, „Festgelegt von“).
+   Beim nächsten Antippen eines Feldes verschwindet sie.
+4. Art, Bedingung, „Festgelegt von“ ausfüllen, Stufe „Silber“ ohne Leistung: Meldung „Leistung fehlt …“;
+   „Entscheidung offen“ ohne Leistung geht.
+5. Alles ausfüllen, „Speichern“: der Eintrag steht da, in der Tabelle darüber „Silber – Ausgleichsbedingung /
+   Klassenkombination“; „Gruppe“ zeigt die Stufe; „Für SpAz abtippen“ hat die Zeile „Ausgleichsbedingung | …“.
+6. „Ändern“, Stufe auf „Entscheidung offen“, „Speichern“: oben „Entscheidung offen“, die Auswertung meldet
+   „noch nicht festgelegt“. „Abbrechen“ verwirft die Änderung.
+7. „Löschen“ (mit Nachfrage): die Gruppe wird wieder nach den Messwerten gewertet.
+8. Eintrag speichern, Datei sichern und wieder öffnen, oder auf ein zweites Gerät übertragen: der Eintrag ist
+   unverändert da; ein anders geänderter Eintrag mit gleicher Nummer erscheint als Abweichung, lokal bleibt.
+9. Hell und dunkel, iPhone-Breite: Eingaben 16 px (kein Zoomen), Chips statt Auswahllisten, nichts läuft
+   seitlich aus dem Bild.
