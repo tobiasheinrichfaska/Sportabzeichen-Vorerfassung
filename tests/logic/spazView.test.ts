@@ -245,6 +245,21 @@ describe('spazView', () => {
     );
   });
 
+  it('carries the Endprofil hint when the chosen value is below the best, without limits', () => {
+    const best = measured(TEST_CATALOG, 'p1', 'run-endurance', '4:30');
+    const worse = measured(TEST_CATALOG, 'p1', 'run-endurance', '5:10');
+    const workbook: Workbook = {
+      ...book(best, worse),
+      profileChoices: [{ athleteId: 'p1', group: 'endurance', measurementId: worse.id }],
+    };
+    const rows = spazView(erika(), workbook, TEST_CATALOG).rows;
+    expect(row(rows, 'endurance').hints).toContain(NOTE_TEXT.choiceBelowBest);
+    expect(
+      row(spazView(erika(), book(best, worse), TEST_CATALOG).rows, 'endurance').hints,
+    ).not.toContain(NOTE_TEXT.choiceBelowBest);
+    expect(NOTE_TEXT.choiceBelowBest).not.toMatch(/\d/);
+  });
+
   it('names the real reason for a profile-chosen value under a deactivated class', () => {
     const under = measured(TEST_CATALOG, 'p2', 'run-endurance', '4:45', { classId: 'H' });
     const workbook: Workbook = {

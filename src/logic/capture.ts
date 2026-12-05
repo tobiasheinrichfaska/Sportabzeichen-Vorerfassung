@@ -3,7 +3,7 @@
 // a case has several (Kegeln Asphalt/Bohle …), a class where the child's classes lead to different
 // requirements — never guessed.
 import { combine, type Combination } from './combinations.ts';
-import { exerciseById } from './catalog.ts';
+import { exerciseById, exerciseName, variantName } from './catalog.ts';
 import { levelFor, measurementLevel, type MeasurementResult } from './evaluation.ts';
 import { parseMeasure } from './measure.ts';
 import { metronomePresetFor } from './metronome.ts';
@@ -145,4 +145,37 @@ export function stationTools(exercise: Pick<Exercise, 'id' | 'measure'>): Statio
   // a beat carried by the counter (Push-Ups) is no tool of its own
   if (beat?.station === 'counter' && tool === 'counter') return ['counter'];
   return [...(tool ? [tool] : []), ...(beat ? (['metronome'] as const) : [])];
+}
+
+/** „2026-07-03“ → „03.07.2026“; anything else stays as it is. */
+function germanDate(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : iso;
+}
+
+/**
+ * One attempt in words, so that attempts of different variants are told apart on the chips of
+ * „Je Kind“: exercise (as printed for the track), variant (800 m vs. 3000 m, Kegeln Bohle vs.
+ * Asphalt), the class where one was chosen, the date. The value and its level are shown beside it.
+ */
+export function attemptLabel(
+  measurement: Measurement,
+  catalog: Catalog,
+  track: 'regular' | 'mmb' = 'regular',
+): string {
+  const exercise = exerciseById(catalog, measurement.exerciseId);
+  const name = exercise ? exerciseName(exercise, track) : 'Unbekannte Übung';
+  const variant =
+    measurement.variant !== undefined && exercise
+      ? variantName(catalog, exercise.id, measurement.variant)
+      : null;
+  const parts = [variant !== null && variant !== name ? `${name}, ${variant}` : name];
+  const classLabel =
+    measurement.classId === undefined
+      ? null
+      : (catalog.classes.find((entry) => entry.id === measurement.classId)?.label ??
+        measurement.classId);
+  if (classLabel !== null) parts.push(`Klasse ${classLabel}`);
+  if (measurement.date) parts.push(germanDate(measurement.date));
+  return parts.join(' · ');
 }

@@ -225,6 +225,9 @@ export function spazView(
       const why = evaluation.notes.find((note) => note.measurementId === measurement.id);
       hints.push(why ? NOTE_TEXT[why.code] : 'Der Wert liegt unter Bronze.');
     }
+    if (evaluation.notes.some((n) => n.code === 'choiceBelowBest' && n.group === group.id)) {
+      hints.push(NOTE_TEXT.choiceBelowBest);
+    }
     const trackName = exerciseName(exercise, athlete.track);
     return {
       ...base,

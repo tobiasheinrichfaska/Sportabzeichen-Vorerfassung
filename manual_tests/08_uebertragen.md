@@ -150,3 +150,22 @@ Untergruppen und Kriterien).
    Bei zwei Einträgen für eine Gruppe blockiert ein offener, nicht zählender Eintrag nichts („Zählt nicht …“).
 9. Hell und dunkel, iPhone-Breite: Eingaben 16 px (kein Zoomen), Chips statt Auswahllisten, nichts läuft
    seitlich aus dem Bild.
+
+## MT-54: Endprofil – Hinweis bei schwächerer Wahl, Wahl entfernen (Je Kind)
+
+**Vorbedingungen:** Gruppe mit einem Kind (Beispielgruppe), Paket mit Tabellen; für ein Kind zwei Läufe
+einer Disziplingruppe erfasst, einer deutlich besser (z. B. 800 m und 3000 m, oder zwei Zeiten).
+
+1. Rad: „Ergebnis“ › „Je Kind“, das Kind wählen: in der Zeile der Disziplingruppe stehen die Versuche als Knöpfe,
+   jeder mit Übung, Variante, Datum (z. B. „Laufen, 800 m · 03.12.2026: 04:10 (Gold)“); Versuche verschiedener
+   Varianten sind am Namen zu unterscheiden.
+2. Den schwächeren Versuch antippen: er zählt (Knopf gedrückt, „(gewählt)“), darunter steht ein gelber Hinweis
+   „Der im Endprofil gewählte Wert liegt unter dem besten Wert dieser Gruppe …“. Nichts ist gesperrt.
+3. „Für SpAz abtippen“ aufklappen: die Zeile dieser Gruppe trägt denselben Hinweis, ohne Grenzwerte.
+4. „Bester zählt“: der Hinweis verschwindet. Wieder den schwächeren wählen, dann einen noch besseren Wert erfassen:
+   die Wahl bleibt, der Hinweis erscheint.
+5. Eine gewählte Messung löschen (Erfassen): unter der Tabelle steht in Gelb „Endprofil <Gruppe>: Der gewählte
+   Messwert gibt es nicht mehr.“ mit „Wahl entfernen“; nach dem Antippen ist die Zeile weg, die Gruppe zählt wieder
+   den besten Wert.
+6. Hell und dunkel, iPhone-Breite: gelbe Hinweise lesbar, Knopf mindestens 40 px hoch, nichts läuft seitlich aus
+   dem Bild.
