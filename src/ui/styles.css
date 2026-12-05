@@ -8,6 +8,8 @@
   --error-fg: #8a0f1f;
   --info-bg: #eaf3ea;
   --info-fg: #1f5c2a;
+  --warn-bg: #fff4d6;
+  --warn-fg: #6b4e00;
   color-scheme: light dark;
   font-family:
     system-ui,
@@ -28,6 +30,8 @@
     --error-fg: #ffb3bd;
     --info-bg: #1b3020;
     --info-fg: #b9e6c1;
+    --warn-bg: #3a3014;
+    --warn-fg: #f3dc8e;
   }
 }
 
@@ -329,6 +333,12 @@ details summary {
 .info {
   background: var(--info-bg);
   color: var(--info-fg);
+}
+
+/* A hint, never a lock */
+.warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
 }
 
 /* Choices are tapped, never picked from a drop-down */

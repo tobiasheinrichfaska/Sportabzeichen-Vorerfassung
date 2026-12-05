@@ -5,6 +5,7 @@
 // Verbandsabzeichen (Kap. 8.4) are not captured here.
 import { combine } from './combinations.ts';
 import { directionOf, exerciseById } from './catalog.ts';
+import { choiceProblem } from './profile.ts';
 import { AWARD_BANDS, GROUPS, LEVELS } from './reference.ts';
 import {
   swimProof,
@@ -37,6 +38,7 @@ export type NoteCode =
   | 'variantUnknown'
   | 'unknownExercise'
   | 'choiceInvalid'
+  | 'choiceBelowBest'
   | 'manualOpen'
   | 'consentMissing'
   | 'paperCardOnly';
@@ -55,6 +57,8 @@ export const NOTE_TEXT: Readonly<Record<NoteCode, string>> = {
   variantUnknown: 'Die Variante des Messwerts gibt es für dieses Alter und diese Klasse nicht.',
   unknownExercise: 'Unbekannte Übung.',
   choiceInvalid: 'Der im Prüfungsprofil gewählte Messwert passt nicht zu dieser Gruppe.',
+  choiceBelowBest:
+    'Der im Endprofil gewählte Wert liegt unter dem besten Wert dieser Gruppe – gewollt? („Bester zählt“ nimmt ihn zurück.)',
   manualOpen: 'Ausgleichsbedingung bzw. Klassenkombination: die Stufe ist noch nicht festgelegt.',
   consentMissing: 'Die Einwilligung zur Verarbeitung der Gesundheitsdaten fehlt.',
   paperCardOnly:
@@ -65,6 +69,8 @@ export interface Note {
   code: NoteCode;
   measurementId?: string;
   manualAssessmentId?: string;
+  /** `choiceBelowBest`: the Disziplingruppe; `measurementId` is then the best value there. */
+  group?: GroupId;
 }
 
 const POINTS: Readonly<Record<Level, number>> = Object.fromEntries(
@@ -176,6 +182,8 @@ export function evaluateAthlete(
     chosen: false,
   });
   const groups = new Map<GroupId, GroupResult>(GROUPS.map((group) => [group.id, empty(group.id)]));
+  /** The best measurement per group before any choice is applied. */
+  const best = new Map<GroupId, { id: string; level: Level | null }>();
   const better = (group: GroupId, level: Level | null) =>
     pointsFor(level) > pointsFor(groups.get(group)?.level ?? null);
 
@@ -195,6 +203,7 @@ export function evaluateAthlete(
     });
     const group = exerciseById(catalog, measurement.exerciseId)?.group;
     if (group && better(group, result.level)) {
+      best.set(group, { id: measurement.id, level: result.level });
       groups.set(group, {
         group,
         level: result.level,
@@ -208,19 +217,24 @@ export function evaluateAthlete(
   // 2. The examiner's choice in the final profile replaces the best result
   for (const choice of workbook.profileChoices) {
     if (choice.athleteId !== athlete.id) continue;
-    const measurement = workbook.measurements.find((entry) => entry.id === choice.measurementId);
-    const group = measurement && exerciseById(catalog, measurement.exerciseId)?.group;
-    if (!measurement || measurement.athleteId !== athlete.id || group !== choice.group) {
+    const problem = choiceProblem(choice, workbook, catalog);
+    if (problem !== null && problem !== 'athleteMissing') {
       notes.push({ code: 'choiceInvalid', measurementId: choice.measurementId });
       continue;
     }
+    const chosenLevel = levels.get(choice.measurementId) ?? null;
     groups.set(choice.group, {
       group: choice.group,
-      level: levels.get(measurement.id) ?? null,
+      level: chosenLevel,
       source: 'measurement',
-      sourceId: measurement.id,
+      sourceId: choice.measurementId,
       chosen: true,
     });
+    // never a lock: a weaker choice counts, the examiner is only told (a better value may come later)
+    const top = best.get(choice.group);
+    if (top && pointsFor(chosenLevel) < pointsFor(top.level)) {
+      notes.push({ code: 'choiceBelowBest', measurementId: top.id, group: choice.group });
+    }
   }
 
   // 3. A manual decision (Ausgleichsbedingung, combined classes) decides the group
