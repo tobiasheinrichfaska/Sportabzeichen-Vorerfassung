@@ -1,5 +1,5 @@
 import { parseWorkbook, serializeWorkbook } from '../../src/logic/fileFormat';
-import { applyMerge, planMerge, type MergeDecisions } from '../../src/logic/merge';
+import { applyMerge, planMerge, previewMerge, type MergeDecisions } from '../../src/logic/merge';
 import type { Workbook } from '../../src/logic/types';
 import { emptyWorkbook, workbookReducer } from '../../src/logic/workbook';
 import { athlete, TEST_CATALOG, YEAR } from '../fixtures/testCatalog';
@@ -418,5 +418,78 @@ describe('reducer action merge', () => {
       decisions: { jahrBestaetigt: true },
     });
     expect(done.year).toBe(YEAR);
+  });
+});
+
+describe('merge — several manual assessments for one child and group', () => {
+  const entry = (
+    id: string,
+    level: 'silver' | 'gold' | null,
+  ): Workbook['manualAssessments'][number] => ({
+    id,
+    athleteId: 'a1',
+    group: 'endurance',
+    basis: 'compensation',
+    condition: `Bedingung ${id}`,
+    performance: 'p',
+    setBy: 's',
+    level,
+  });
+  const withEntries = (...ids: [string, 'silver' | 'gold' | null][]): Workbook => ({
+    ...base(),
+    manualAssessments: ids.map(([id, level]) => entry(id, level)),
+  });
+  const counting = (book: Workbook) => book.manualAssessments.at(-1)?.id;
+
+  it('asks which one counts and, undecided, keeps the local one counting — both stay', () => {
+    const local = withEntries(['x', 'silver']);
+    const incoming = withEntries(['y', 'gold']);
+    const plan = planMerge(local, incoming);
+    expect(plan.konflikte).toMatchObject([
+      { schluessel: 'wertung-zaehlt:y', feld: 'zaehlendeWertung', entscheidbar: true },
+    ]);
+    const result = merged(local, incoming);
+    expect(result.manualAssessments.map((a) => a.id).sort()).toEqual(['x', 'y']);
+    expect(counting(result)).toBe('x');
+  });
+
+  it('lets the incoming one count only on an explicit answer, plan and apply agree', () => {
+    const local = withEntries(['x', 'silver']);
+    const incoming = withEntries(['y', 'gold']);
+    const decisions: MergeDecisions = { felder: { 'wertung-zaehlt:y': 'eingehend' } };
+    const result = merged(local, incoming, decisions);
+    expect(result.manualAssessments.map((a) => a.id).sort()).toEqual(['x', 'y']);
+    expect(counting(result)).toBe('y');
+    const preview = previewMerge(local, planMerge(local, incoming), decisions);
+    expect(preview.konflikte.map((c) => c.schluessel)).toEqual(['wertung-zaehlt:y']);
+    expect(preview.neu.wertungen.map((a) => a.id)).toEqual(['y']);
+  });
+
+  it('does not ask again for the same pair once merged, whichever way it was answered', () => {
+    const local = withEntries(['x', 'silver']);
+    const incoming = withEntries(['y', 'gold']);
+    for (const decisions of [{}, { felder: { 'wertung-zaehlt:y': 'eingehend' as const } }]) {
+      const after = merged(local, incoming, decisions);
+      const again = planMerge(after, incoming);
+      expect(again.konflikte).toEqual([]);
+      expect(again.gleich.wertungen).toBe(1);
+      expect(counting(merged(after, incoming))).toBe(counting(after));
+    }
+  });
+
+  it('asks nothing where the child has no entry for that group yet, or the same entry', () => {
+    expect(planMerge(base(), withEntries(['y', 'gold'])).konflikte).toEqual([]);
+    expect(counting(merged(base(), withEntries(['y', 'gold'])))).toBe('y');
+    const same = withEntries(['x', 'silver']);
+    expect(planMerge(same, same).konflikte).toEqual([]);
+  });
+
+  it('puts earlier incoming entries behind the local counting one and asks once for the last', () => {
+    const local = withEntries(['x', 'silver']);
+    const incoming = withEntries(['y1', null], ['y2', 'gold']);
+    expect(planMerge(local, incoming).konflikte).toHaveLength(1);
+    expect(counting(merged(local, incoming))).toBe('x');
+    const taken = merged(local, incoming, { felder: { 'wertung-zaehlt:y2': 'eingehend' } });
+    expect(taken.manualAssessments.map((a) => a.id)).toEqual(['y1', 'x', 'y2']);
   });
 });

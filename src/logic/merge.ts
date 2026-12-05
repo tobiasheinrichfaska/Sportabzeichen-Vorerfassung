@@ -6,7 +6,8 @@
 //  - differing fields of one child (classes, consent, swim proof, master data): the local value
 //    stays unless decided per field; a consent „ja“ is never replaced by „nein“;
 //  - groups: members are united; groups of the same name but another id only on request;
-//  - plans are united; profile choices and manual assessments in conflict stay local (shown);
+//  - plans are united; profile choices in conflict stay local (shown); manual assessments of another id
+//    for a group that has one are a question (default: the local one keeps counting, both stay);
 //  - another exam year: a warning that needs a confirmation;
 //  - references to missing children are refused (named in the warnings);
 //  - removals of the other device only come as a question (removal marks, `Workbook.removed`);
@@ -512,7 +513,20 @@ function run(
   }
 
   // ---- manual assessments
-  const assessments = new Map(local.manualAssessments.map((a) => [a.id, a]));
+  // Per child and group the LAST entry of the list counts (evaluation). A new entry of the other
+  // device (another id) for a group where one is already here is a question: undecided, the local
+  // entry stays the counting one (the new one is put before it), only an explicit answer lets the
+  // incoming one count (put after). Both entries stay in the data.
+  const assessments: ManualAssessment[] = [...local.manualAssessments];
+  const groupKey = (athleteId: string, group: string) => `${athleteId}:${group}`;
+  const lastIncomingId = new Map<string, string>();
+  for (const inc of incoming.manualAssessments) {
+    const owner = mapAthlete(inc.athleteId);
+    if (owner !== undefined && athletes.has(owner)) {
+      lastIncomingId.set(groupKey(owner, inc.group), inc.id);
+    }
+  }
+  const textOf = (a: ManualAssessment) => `${a.condition} → ${a.level ?? 'offen'}`;
   for (const inc of incoming.manualAssessments) {
     const owner = mapAthlete(inc.athleteId);
     if (owner === undefined || !athletes.has(owner)) {
@@ -523,18 +537,38 @@ function run(
       continue;
     }
     const item: ManualAssessment = { ...inc, athleteId: owner };
-    const own = assessments.get(inc.id);
+    const own = assessments.find((a) => a.id === inc.id);
     if (!own) {
-      assessments.set(item.id, item);
+      const same = (a: ManualAssessment) => a.athleteId === owner && a.group === inc.group;
+      const counting = assessments.filter(same).at(-1);
       plan.neu.wertungen.push(item);
+      if (!counting) {
+        assessments.push(item);
+        continue;
+      }
+      let incomingCounts = false;
+      if (lastIncomingId.get(groupKey(owner, inc.group)) === inc.id) {
+        const key = `wertung-zaehlt:${inc.id}`;
+        plan.konflikte.push({
+          schluessel: key,
+          wo: `${nameOf(owner)}, ${inc.group}`,
+          feld: 'zaehlendeWertung',
+          lokal: textOf(counting),
+          eingehend: textOf(item),
+          entscheidbar: true,
+        });
+        incomingCounts = d.felder?.[key] === 'eingehend';
+      }
+      if (incomingCounts) assessments.push(item);
+      else assessments.splice(assessments.findIndex(same), 0, item);
     } else if (JSON.stringify(own) === JSON.stringify(item)) plan.gleich.wertungen += 1;
     else {
       plan.konflikte.push({
         schluessel: `wertung:${inc.id}`,
         wo: nameOf(owner),
         feld: 'Ausgleich/Kombination',
-        lokal: `${own.condition} → ${own.level ?? 'offen'}`,
-        eingehend: `${item.condition} → ${item.level ?? 'offen'}`,
+        lokal: textOf(own),
+        eingehend: textOf(item),
         entscheidbar: false,
       });
     }
@@ -561,7 +595,7 @@ function run(
     athletes: [...athletes.values()],
     groups: [...groups.values()],
     measurements: keptClasses,
-    manualAssessments: [...assessments.values()],
+    manualAssessments: assessments,
     profileChoices: choices,
     plans,
   };

@@ -12,6 +12,7 @@ import {
 } from '../../src/logic/spazView';
 import type { Catalog, Measurement, Workbook } from '../../src/logic/types';
 import { exerciseById } from '../../src/logic/catalog';
+import { NOTE_TEXT } from '../../src/logic/evaluation';
 import { PUBLIC_FILES, TEST_CATALOG, YEAR, athlete, sampleWorkbook } from '../fixtures/testCatalog';
 
 function must<T>(value: T | undefined): T {
@@ -242,6 +243,43 @@ describe('spazView', () => {
     expect(row(spazView(erika(), book(best, worse), TEST_CATALOG).rows, 'endurance').value).toBe(
       '04:30',
     );
+  });
+
+  it('names the real reason for a profile-chosen value under a deactivated class', () => {
+    const under = measured(TEST_CATALOG, 'p2', 'run-endurance', '4:45', { classId: 'H' });
+    const workbook: Workbook = {
+      ...book(under),
+      athletes: sampleWorkbook().athletes.map((entry) =>
+        entry.id === 'p2' ? { ...entry, inactiveClassIds: ['H'] } : entry,
+      ),
+      profileChoices: [{ athleteId: 'p2', group: 'endurance', measurementId: under.id }],
+    };
+    const child = must(workbook.athletes.find((entry) => entry.id === 'p2'));
+    const endurance = row(spazView(child, workbook, TEST_CATALOG).rows, 'endurance');
+    expect(endurance.state).toBe('value');
+    expect(endurance.level).toBeNull();
+    expect(endurance.hints).toContain(NOTE_TEXT.classInactive);
+    expect(endurance.hints.join(' ')).not.toContain('unter Bronze');
+  });
+
+  it('prints a dash for an empty performance of an open entry', () => {
+    const workbook: Workbook = {
+      ...book(),
+      manualAssessments: [
+        {
+          id: 'a1',
+          athleteId: 'p2',
+          group: 'endurance',
+          basis: 'compensation',
+          condition: 'Bedingung',
+          performance: '',
+          setBy: 'Prüfer',
+          level: null,
+        },
+      ],
+    };
+    const text = spazText('Max', max(), YEAR, spazView(max(), workbook, TEST_CATALOG));
+    expect(text).toContain('| Leistung: – |');
   });
 
   it('says so when values exist but none counts', () => {
