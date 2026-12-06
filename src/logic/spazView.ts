@@ -7,7 +7,7 @@
 // numbers in it fit the variant exactly one way, otherwise the examiner is asked — never guessed.
 import { combine } from './combinations.ts';
 import { exerciseById, exerciseName, variantName } from './catalog.ts';
-import { evaluateAthlete } from './evaluation.ts';
+import { evaluateAthlete, NOTE_TEXT } from './evaluation.ts';
 import { formatMeasure } from './measure.ts';
 import { GROUPS, LEVELS } from './reference.ts';
 import type {
@@ -220,8 +220,11 @@ export function spazView(
         hints.push(entry.note);
       }
     }
-    if (result?.level === null)
-      hints.push('Der Wert liegt unter Bronze oder ist nicht auswertbar.');
+    if (result?.level === null) {
+      // the real reason, where the evaluation gave one for exactly this measurement
+      const why = evaluation.notes.find((note) => note.measurementId === measurement.id);
+      hints.push(why ? NOTE_TEXT[why.code] : 'Der Wert liegt unter Bronze.');
+    }
     const trackName = exerciseName(exercise, athlete.track);
     return {
       ...base,
@@ -279,7 +282,7 @@ export function spazText(
       lines.push(`${row.groupLabel}: offen`);
     } else if (row.state === 'manual' && row.manual) {
       lines.push(
-        `${row.groupLabel}: ${spazNameText(row)} | Bedingung: ${row.manual.condition} | Leistung: ${row.manual.performance} | Festgelegt von: ${row.manual.setBy} | ${
+        `${row.groupLabel}: ${spazNameText(row)} | Bedingung: ${row.manual.condition} | Leistung: ${row.manual.performance === '' ? '–' : row.manual.performance} | Festgelegt von: ${row.manual.setBy} | ${
           row.manual.level ? `Ergebnis: ${levelLabel(row.manual.level)}` : 'Entscheidung offen'
         }`,
       );

@@ -137,7 +137,9 @@ export function SpazBox({
                     {row.state === 'manual' && row.manual && (
                       <ul className="plain">
                         <li>Bedingung: {row.manual.condition}</li>
-                        <li>Leistung: {row.manual.performance}</li>
+                        <li>
+                          Leistung: {row.manual.performance === '' ? '–' : row.manual.performance}
+                        </li>
                         <li>Festgelegt von: {row.manual.setBy}</li>
                         <li>
                           {row.manual.level

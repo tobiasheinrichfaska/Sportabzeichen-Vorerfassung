@@ -52,7 +52,7 @@ export function ManualAssessmentForm({ child, workbook, catalog, dispatch }: Pro
     return (
       <p className="muted">
         Ausgleichsbedingung und Klassenkombination gibt es nur beim Sportabzeichen für Menschen mit
-        Behinderung. Dafür bei „Kinder“ die Bedingungen „MmB“ wählen.
+        Behinderung. Dafür bei „Kinder“ die Art MmB wählen.
       </p>
     );
   }
@@ -132,7 +132,10 @@ export function ManualAssessmentForm({ child, workbook, catalog, dispatch }: Pro
                   ))}
                 </ul>
                 {entries.length > 1 && counting?.sourceId !== entry.id && (
-                  <p className="muted">Zählt nicht – bei mehreren Einträgen gilt der letzte.</p>
+                  <p className="muted">
+                    Zählt nicht – bei mehreren Einträgen gilt der letzte.
+                    {entry.level === null && ' Dass dieser Eintrag offen ist, blockiert nichts.'}
+                  </p>
                 )}
                 {!(shown && editing?.id === entry.id) && (
                   <div className="chips">
@@ -148,14 +151,14 @@ export function ManualAssessmentForm({ child, workbook, catalog, dispatch }: Pro
             ))}
             {child.track !== 'mmb' && entries.length > 0 && (
               <p className="muted">
-                Das Kind hat nicht die Bedingungen „MmB“; der Eintrag zählt trotzdem. Neue Einträge
-                gibt es nur bei MmB.
+                Das Kind hat nicht die Art MmB; der Eintrag zählt trotzdem. Neue Einträge gibt es
+                nur bei MmB.
               </p>
             )}
             {offer === 'new' && !shown && (
               <div className="chips">
                 <button type="button" className="chip" onClick={() => begin(group, null)}>
-                  Ausgleichsbedingung eintragen
+                  Entscheidung eintragen
                 </button>
               </div>
             )}

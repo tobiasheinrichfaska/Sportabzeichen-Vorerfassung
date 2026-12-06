@@ -184,7 +184,13 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
             ? 'Vollständig: Abzeichen erreicht, Schwimmnachweis gültig.'
             : 'Noch nicht vollständig.'}
         </p>
-        <SpazBox child={child} members={members} workbook={workbook} catalog={catalog} />
+        <SpazBox
+          key={child.id}
+          child={child}
+          members={members}
+          workbook={workbook}
+          catalog={catalog}
+        />
       </div>
     </section>
   );

@@ -132,7 +132,7 @@ Untergruppen und Kriterien).
 1. Rad: „Ergebnis“ › „Je Kind“, das reguläre Kind wählen: unter „Ausgleichsbedingung / Klassenkombination“
    steht nur der Hinweis, dass es das nur für MmB gibt, kein Eintragen-Knopf.
 2. Das MmB-Kind wählen: oben der Hinweis „Ergebnis nur auf der Papierkarte – die Plattform nimmt
-   Ausgleichsbedingungen nur mit dem Endergebnis auf.“; je Disziplingruppe „Ausgleichsbedingung eintragen“.
+   Ausgleichsbedingungen nur mit dem Endergebnis auf.“; je Disziplingruppe „Entscheidung eintragen“.
 3. Eintragen, gleich „Speichern“: eine Meldung mit allen Fehlern auf einmal (Art, Bedingung, „Festgelegt von“).
    Beim nächsten Antippen eines Feldes verschwindet sie.
 4. Art, Bedingung, „Festgelegt von“ ausfüllen, Stufe „Silber“ ohne Leistung: Meldung „Leistung fehlt …“;
@@ -144,5 +144,9 @@ Untergruppen und Kriterien).
 7. „Löschen“ (mit Nachfrage): die Gruppe wird wieder nach den Messwerten gewertet.
 8. Eintrag speichern, Datei sichern und wieder öffnen, oder auf ein zweites Gerät übertragen: der Eintrag ist
    unverändert da; ein anders geänderter Eintrag mit gleicher Nummer erscheint als Abweichung, lokal bleibt.
+   Haben beide Geräte für dasselbe Kind und dieselbe Gruppe einen **anderen** Eintrag, fragt die Vorschau
+   „Welche Entscheidung zählt“: ohne Antwort zählt der Eintrag von hier, mit „Wert von dort nehmen“ der von dort;
+   beide Einträge bleiben, beim nächsten Abgleich kommt dieselbe Frage nicht wieder.
+   Bei zwei Einträgen für eine Gruppe blockiert ein offener, nicht zählender Eintrag nichts („Zählt nicht …“).
 9. Hell und dunkel, iPhone-Breite: Eingaben 16 px (kein Zoomen), Chips statt Auswahllisten, nichts läuft
    seitlich aus dem Bild.

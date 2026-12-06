@@ -259,6 +259,7 @@ const FIELD_NAMES: Readonly<Record<string, string>> = {
   einwilligung: 'Einwilligung (Gesundheitsdaten)',
   schwimmnachweis: 'Schwimmnachweis',
   name: 'Name der Gruppe',
+  zaehlendeWertung: 'Welche Entscheidung zählt (Ausgleichsbedingung / Klassenkombination)',
 };
 
 export const fieldName = (feld: string): string => FIELD_NAMES[feld] ?? feld;

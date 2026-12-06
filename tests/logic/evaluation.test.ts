@@ -437,6 +437,26 @@ describe('evaluateAthlete — Ausgleichsbedingung / Klassenkombination', () => {
     expect(result.complete).toBe(false);
   });
 
+  it('lets only the last entry per group count — a superseded open entry blocks nothing', () => {
+    const workbook: Workbook = {
+      ...sampleWorkbook(),
+      manualAssessments: [
+        { ...assessment, id: 'old', level: null },
+        { ...assessment, id: 'new', level: 'silver' },
+      ],
+    };
+    const result = evaluate(workbook, 'p2');
+    expect(result.groups[0]).toMatchObject({ level: 'silver', sourceId: 'new' });
+    expect(codes(result.notes)).toEqual(['paperCardOnly']);
+    // an open entry that is the last one still blocks
+    const open = evaluate(
+      { ...workbook, manualAssessments: [...workbook.manualAssessments].reverse() },
+      'p2',
+    );
+    expect(codes(open.notes)).toEqual(['manualOpen', 'paperCardOnly']);
+    expect(open.complete).toBe(false);
+  });
+
   it('reports an open class list', () => {
     const workbook = sampleWorkbook();
     const athletes = workbook.athletes.map((entry) =>
