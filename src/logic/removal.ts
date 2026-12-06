@@ -39,14 +39,6 @@ export function withLatest<T extends Stamped>(
   return (list ?? []).map((e) => (e === old ? entry : e));
 }
 
-/** The restorings, one per kind and id, the latest time kept. */
-export function withRestoration(
-  list: readonly Restoration[] | undefined,
-  entry: Restoration,
-): readonly Restoration[] {
-  return withLatest(list, entry);
-}
-
 /** A removal mark is answered (done) when a restoring of it is not older than the mark. */
 export const isRestoredSince = (
   restored: readonly Restoration[] | undefined,
@@ -76,9 +68,6 @@ const withoutRestoration = (
   const rest = (state.restored ?? []).filter((r) => !(r.kind === kind && ids.includes(r.id)));
   return rest.length === (state.restored ?? []).length ? state : withList(state, 'restored', rest);
 };
-
-export const hasMark = (state: Workbook, kind: RemovalKind, id: string): boolean =>
-  (state.removed ?? []).some((entry) => entry.kind === kind && entry.id === id);
 
 /** The child with everything of theirs; an unknown child changes nothing (and leaves no mark). */
 export function withoutAthlete(state: Workbook, athleteId: string, at: string): Workbook {
