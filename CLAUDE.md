@@ -483,6 +483,23 @@ Tobias folgt den Empfehlungen. The Ausgleichsbedingung form is **not** part of t
 - Merge already compares the deactivation: `FIELD_PARTS.klassen` in `merge.ts` is `track`, `classIds`,
   `inactiveClassIds` (one field, local stays unless the other side is chosen).
 
+### Endprofil: Hinweis und Wahl entfernen (2026-12-05)
+
+Tobias' answers by the recommended defaults: warn, never block; keep the choice when a better value
+comes later, with a hint. Merge rule for profile choices unchanged (local, only shown), no new page,
+file format unchanged.
+
+- `attemptLabel(measurement, catalog, track)` (`capture.ts`, on `variantName`): exercise, variant,
+  „Klasse …“, German date — the chips of „Je Kind“ show it before value and level, so 800 m vs. 3000 m
+  or Kegeln variants differ. Test: no two attempts of different variants look alike.
+- `evaluateAthlete`: note `choiceBelowBest` (`group`, `measurementId` = the best value) when the chosen
+  level has fewer points than the best one; the choice still counts. Shown yellow (`.warn`) in the
+  group's row on „Je Kind“ and as a hint of that group in the SpAz view (`NOTE_TEXT`, no numbers).
+- `src/logic/profile.ts` (`tests/logic/profile.test.ts`): `choiceProblem` (shared with the evaluation)
+  and `invalidChoices(workbook, catalog, athleteId?)` (gone value, other child, other group, unknown
+  exercise/child). „Je Kind“ lists the child's stale choices with „Wahl entfernen“ (`setProfileChoice`,
+  `measurementId: null`). MT-54.
+
 ### Einstufung am Kind, Stufe 2: Formular Ausgleichsbedingung (2026-12-03)
 
 Tobias: „Ausgleichsbedingung bauen“. A form on „Je Kind“ (box „Ausgleichsbedingung / Klassenkombination“
@@ -805,7 +822,7 @@ are named in the error, never skipped silently. The archive itself is kept in th
 ### Next steps
 
 1. **Einstufung UI:** done (Stufe 1: classes, „nicht werten“; Stufe 2: Ausgleichsbedingung form).
-   Open: a form for the final profile beyond „Je Kind“'s choice of the counting attempt.
+   Endprofil: done (2026-12-05, see „Endprofil“ above).
 2. **Import from SpAz** — the "Absolventen" export (14 columns) can pre-fill athletes; needs one
    export WITH rows to learn the value formats (only shapes are inspected, never content).
 3. **Transfer to SpAz** in the order of its input mask (one discipline per group, as in the

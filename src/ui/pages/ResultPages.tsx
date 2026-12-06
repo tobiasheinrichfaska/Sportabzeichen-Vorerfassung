@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { exerciseById, variantName } from '../../logic/catalog';
+import { attemptLabel } from '../../logic/capture';
 import { childLabel, groupMembers } from '../../logic/children';
 import {
   NOTE_TEXT,
@@ -8,6 +9,7 @@ import {
   type AthleteEvaluation,
 } from '../../logic/evaluation';
 import { formatMeasure } from '../../logic/measure';
+import { invalidChoices } from '../../logic/profile';
 import { GROUPS, LEVELS } from '../../logic/reference';
 import { SWIM_STATUS_TEXT, swimProofText } from '../../logic/swim';
 import type { Catalog, GroupId, Level, Workbook } from '../../logic/types';
@@ -45,6 +47,7 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
   const child = members.find((entry) => entry.id === chosenId) ?? members[0];
   if (!child) return <p className="message info">Die Gruppe hat noch keine Kinder.</p>;
   const evaluation = evaluateAthlete(child, workbook, catalog);
+  const staleChoices = invalidChoices(workbook, catalog, child.id);
 
   return (
     <section>
@@ -100,6 +103,15 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
                         </div>
                       ) : null;
                     })()}
+                    {evaluation.notes
+                      .filter(
+                        (note) => note.code === 'choiceBelowBest' && note.group === result.group,
+                      )
+                      .map((note) => (
+                        <div key={note.measurementId} className="message warn">
+                          {NOTE_TEXT.choiceBelowBest}
+                        </div>
+                      ))}
                     {attempts.length > 1 && result.source !== 'manual' && (
                       <div className="chips" role="group" aria-label="Zählender Versuch">
                         {attempts.map((attempt) => {
@@ -125,6 +137,7 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
                                 })
                               }
                             >
+                              {attemptLabel(attempt, catalog, child.track)}:{' '}
                               {exercise ? formatMeasure(exercise.measure, attempt.value) : '?'} (
                               {levelText(level)})
                             </button>
@@ -154,6 +167,28 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
             })}
           </tbody>
         </table>
+        {staleChoices.length > 0 && (
+          <ul className="plain">
+            {staleChoices.map(({ choice, text }) => (
+              <li key={`${choice.group}:${choice.measurementId}`} className="message warn">
+                Endprofil {groupLabel(choice.group)}: {text}{' '}
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch({
+                      type: 'setProfileChoice',
+                      athleteId: choice.athleteId,
+                      group: choice.group,
+                      measurementId: null,
+                    })
+                  }
+                >
+                  Wahl entfernen
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <h3>Schwimmnachweis</h3>
         <SwimProofEditor
           key={child.id}
@@ -172,7 +207,13 @@ export function ChildResultPage({ workbook, dispatch, catalog, group, chooseGrou
         />
         {evaluation.notes.length > 0 && (
           <ul className="plain">
-            {[...new Set(evaluation.notes.map((note) => note.code))].map((code) => (
+            {[
+              ...new Set(
+                evaluation.notes
+                  .map((note) => note.code)
+                  .filter((code) => code !== 'choiceBelowBest'),
+              ),
+            ].map((code) => (
               <li key={code} className="message info">
                 {NOTE_TEXT[code]}
               </li>
