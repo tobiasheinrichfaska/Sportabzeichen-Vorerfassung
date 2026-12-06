@@ -694,7 +694,9 @@ Stopp Druck stellen?“ – proposal (pictures only in memory, ~2 s before to 1 
 
 ---
 
-## Status (2026-11-10)
+## Status (2026-12-06)
+
+_(The „Task“ blocks below keep their original dates; the handover and the lists after them are current.)_
 
 **Task (Kanzlei PC session, 2026-11-15, Tobias): a GitHub check named „Tests“.**
 
@@ -806,10 +808,14 @@ here); what must change there: [`docs/veroeffentlichung.md`](docs/veroeffentlich
 Done: data model, combinations engine, evaluation (manual decision > profile choice > best),
 swim-proof rules, workbook reducer, file format with upgrade, catalog as **data package per year**
 (`catalog/<year>/`, local limits in gitignored `catalog/local/`), Erweiterter Leistungskatalog
-Kraft (6.2.6.1–4), SpAz discipline names (both Laufzettel, without ELK Koordination), tools (Stoppuhr, Zähler, Metronom), UI tabs
+Kraft (6.2.6.1–4) and Koordination (6.4.7.1–4), SpAz discipline names (both Laufzettel, with the ELK labels), tools (Stoppuhr, Zähler, Metronom), UI tabs
 Übersicht / Behinderungsklassen / Stoppuhr / Zähler / Metronom, save/open/autosave.
-**Not yet built:** capture view (selection → combinations → measurements), athlete/group editor
-(incl. final profile), help texts, limits. (Classes with deactivation: Einstufung Stufe 1; Ausgleichsbedingung form: Stufe 2.)
+**Built since (see the sections above):** the standalone app with the wheels, groups and children,
+„Möglich“, „Planen“, „Erfassen“, „Durchgang“/„Zuordnen“, „Je Kind“/„Gruppe“ (incl. final profile),
+„Aufbau“ and help texts, limits and subclasses (local package), „Übertragen“, „Prüfungstag“, the SpAz
+view, Einstufung (Stufe 1: classes, „nicht werten“; Stufe 2: Ausgleichsbedingung form).
+**Not built:** an automatic transfer/export to SpAz or Sportabzeichen-Digital, the import from SpAz,
+a shared exam-day id between devices (see „Next steps“).
 
 ### Import inbox (Tobias, 2026-11-02)
 
@@ -825,8 +831,9 @@ are named in the error, never skipped silently. The archive itself is kept in th
    Endprofil: done (2026-12-05, see „Endprofil“ above).
 2. **Import from SpAz** — the "Absolventen" export (14 columns) can pre-fill athletes; needs one
    export WITH rows to learn the value formats (only shapes are inspected, never content).
-3. **Transfer to SpAz** in the order of its input mask (one discipline per group, as in the
-   "Absolventendaten" export); values for the DOSB Mustervorlage (needs the template file).
+3. **Transfer to SpAz, Stufe 2** (Stufe 1, the display „Für SpAz abtippen“, is done): the order of its
+   input mask and the value format wait for an SpAz export with rows; values for the DOSB
+   Mustervorlage need the template file (open).
 4. **„Prüfungstag“ beyond the state per device** (a shared day id, a „who has what“ view from real data) — only if the phone tests ask for it.
 
 ### Target systems (Tobias, 2026-11-01: "SpAz, aber auch andere")
@@ -1009,18 +1016,19 @@ Key decisions:
   fields empty, while G I/G III and the platform offer 1x/2x/3x there (probably a handbook layout
   error). DECIDED (Tobias, 2026-11-02): follow the card, i.e. not offered; adjust later if the DBS
   confirms the platform. The converter must keep these fields empty and a test must lock it.
-- **Erweiterter Leistungskatalog Koordination missing** — Kraft 6.2.6.1–4 is modelled (counted, 18+);
-  the Koordination exercises exist on the platform but are not modelled yet, and the official
-  document (exercise rules) is still missing.
-- **Subclasses missing** — the catalog has only main classes A–J; the requirements are keyed by the
-  21 subclasses (B 1 … H 4). They come with the local class file.
+- **Erweiterter Leistungskatalog Koordination — done** (2026-11-10): Kraft 6.2.6.1–4 (counted, 18+)
+  and Koordination 6.4.7.1–4 (`ball-grip`, `kick-catch`, `t-run`, `coordination-ladder`, regular from 6) are modelled, with their SpAz labels in `spaz.json`.
+- **Subclasses — done** (2026-11-10): the public catalog holds the main classes A–J; the subclasses
+  (B 1 … H 4, keys of the requirements) and their criteria come with the local class file
+  (`catalog/local/2026.classes.json`) — without the local package the public file has only A–J.
 - **Verbandsabzeichen not supported** (decided 2026-11-01) — a group replaced by a Verbandsabzeichen
   (Kap. 8.4) is entered directly in the target system; the app's evaluation of that athlete then
   shows the group as open.
-- **SpAz names nearly complete** — `spaz.json` lacks the 4 ELK Koordination labels until those
-  exercises are modelled; the MmB speed entry "Radfahren … - Langstrecke" is printed that way on all
-  44 Behindertensport Laufzettel (probably meant Kurzstrecke). No variant link yet (e.g. which
-  SpAz label „Laufen (800m)“ vs „(3000m)“ belongs to an age) — needed for the transfer view.
+- **SpAz names complete, variant link by numbers** — `spaz.json` has the 4 ELK Koordination labels
+  too; the MmB speed entry "Radfahren … - Langstrecke" is printed that way on all 44 Behindertensport
+  Laufzettel (probably meant Kurzstrecke, shown as a note). Which SpAz label („Laufen (800m)“ vs
+  „(3000m)“) fits a variant `spazView` derives from the numbers of the variant, else the examiner
+  chooses — never guessed; exercises without a label (e.g. Fußballzielstoß) say „unbekannt“.
 - **Setup texts have open points** — 37 exercises carry details the sources leave open (listed in
   `docs/aufbau-offene-punkte.md`, not guessed in the text); Fußballzielstoß, 25 m Schwimmen in
   Minuten and 200 m Handbike have no description in the DBS handbook.
@@ -1129,4 +1137,4 @@ a PowerShell cmdlet — write the full path inline instead of `P=".../Sportabzei
 In a cloud session the same scripts run from the checkout (`npm test`, …), except `hochladen` and
 `tester` (PC only).
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-12-06_

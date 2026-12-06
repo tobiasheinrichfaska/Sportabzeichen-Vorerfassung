@@ -1,4 +1,4 @@
-# Übertragen zwischen Geräten (MT-49)
+# Übertragen, Prüfungstag, Einstufung, Endprofil (MT-49 … MT-51, MT-53, MT-54)
 
 Mit zwei echten Geräten prüfen, am besten **iPhone ↔ Android** und je einmal in beide Richtungen.
 Die Entwicklungsprüfung lief nur in Chromium mit einer Test-Kamera (siehe `CLAUDE.md`, „Übertragen“);
